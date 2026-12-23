@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="zh-CN" data-type="software" data-radius="sharp" data-buttons="solid">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="page-type" content="software">
+<meta name="site-kind" content="software">
+<title>剧目库 · 西语区重绘</title>
+<meta name="description" content="西语区重绘剧目库：单表汇总每部剧的进展与制作信息，支持检索、筛选与导出。">
+<meta name="theme-color" content="#FCF8F7">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23481818'/%3E%3Cpath d='M16 44h32M20 37V26m8 11V18m8 19V30m8 14V23' stroke='%23C88080' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/style.css">
+<script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+  <symbol id="i-clapper" viewBox="0 0 24 24"><rect x="3" y="9" width="18" height="11" rx="2"/><path d="M3 9 5 4h14l2 5"/><path d="m7.5 4.8 1.8 4.2M12 4.8l1.8 4.2M16.5 4.8l1.8 4.2"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4m8-4v4"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 20h16"/></symbol>
+  <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 10V5m0 0h5M4 5a9 9 0 1 1-1 9"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4l10-10-4-4L4 16v4Zm10-14 4 4"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M6 18h12a4 4 0 0 0 .6-7.96A6 6 0 0 0 7 9.5 4.25 4.25 0 0 0 6 18Z"/></symbol>
+  <symbol id="i-ext" viewBox="0 0 24 24"><path d="M14 5h5v5M19 5l-8 8M18 14v4a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h4"/></symbol>
+</defs>
+</svg>
+
+<a class="skip" href="#main">跳到主要内容</a>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="brand">
+      <span class="mark" aria-hidden="true"><svg class="icon"><use href="#i-clapper"/></svg></span>
+      <div class="brand-txt">
+        <div class="eyebrow">01 / LIBRARY <span class="brand-sub">SPANISH REMAKES · IAP</span></div>
+        <h1>剧目库</h1>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="shell">
+  <main id="main">
+    <div class="head-band">
+      <div class="head-baseline"><span>基准日</span><b id="nowMeta">—</b></div>
+      <div class="stat-strip" id="statStrip"></div>
+    </div>
+
+    <div class="filters">
+      <div class="frow main">
+        <div class="date-wrap">
+          <span class="flabel">上线日期</span>
+          <button class="date-trigger" id="dateTrigger" type="button" aria-haspopup="dialog">
+            <svg class="icon"><use href="#i-cal"/></svg><span id="dateText">全部日期</span>
+          </button>
+          <div class="date-panel" id="datePanel" role="dialog" aria-label="选择上线月份">
+            <div class="dp-head">
+              <span id="dpTitle">—</span>
+              <div class="dp-nav">
+                <button class="icon-btn" data-nav="prev" title="上一年" aria-label="上一年">«</button>
+                <button class="icon-btn" data-nav="next" title="下一年" aria-label="下一年">»</button>
+              </div>
+            </div>
+            <div class="dp-months" id="dpMonths"></div>
+            <div class="dp-foot"><span id="dpHint">可多选月份</span><button class="link-btn" id="dateClear">清空</button></div>
+          </div>
+        </div>
+        <div class="csel" data-label="制作组"><select id="f_team" hidden><option value="">全部</option></select><button type="button" class="csel-btn" aria-haspopup="listbox" aria-expanded="false"><span class="csel-k">制作组</span><span class="csel-v">全部</span><svg class="icon chev"><use href="#i-chev"/></svg></button><div class="csel-panel" role="listbox"></div></div>
+        <div class="csel" data-label="频道"><select id="f_channel" hidden><option value="">全部</option></select><button type="button" class="csel-btn" aria-haspopup="listbox" aria-expanded="false"><span class="csel-k">频道</span><span class="csel-v">全部</span><svg class="icon chev"><use href="#i-chev"/></svg></button><div class="csel-panel" role="listbox"></div></div>
+        <div class="csel" data-label="一级标签"><select id="f_tag1" hidden><option value="">全部</option></select><button type="button" class="csel-btn" aria-haspopup="listbox" aria-expanded="false"><span class="csel-k">一级标签</span><span class="csel-v">全部</span><svg class="icon chev"><use href="#i-chev"/></svg></button><div class="csel-panel" role="listbox"></div></div>
+        <div class="csel" data-label="二级标签"><select id="f_tag2" hidden><option value="">全部</option></select><button type="button" class="csel-btn" aria-haspopup="listbox" aria-expanded="false"><span class="csel-k">二级标签</span><span class="csel-v">全部</span><svg class="icon chev"><use href="#i-chev"/></svg></button><div class="csel-panel" role="listbox"></div></div>
+      </div>
+
+      <div class="frow actions">
+        <div class="search-wrap">
+          <svg class="icon"><use href="#i-search"/></svg>
+          <input type="search" id="libSearch" placeholder="搜索剧名 / 小说 IP…" aria-label="搜索剧目">
+        </div>
+        <button class="btn ghost" id="f_reset" type="button"><svg class="icon"><use href="#i-reset"/></svg>重置</button>
+        <button class="btn ghost" id="f_export" type="button"><svg class="icon"><use href="#i-down"/></svg>导出 CSV</button>
+        <button class="btn accent" id="f_add" type="button"><svg class="icon"><use href="#i-plus"/></svg>新增剧目</button>
+      </div>
+
+      <div class="frow focus-row" id="focusRow">
+        <span class="focus-label"><span class="fx-txt">重点关注</span></span>
+        <button class="focus-chip" type="button" data-focus="g7" aria-pressed="false"><span class="dot"></span>7日评级</button>
+        <button class="focus-chip" type="button" data-focus="g30" aria-pressed="false"><span class="dot"></span>30日评级</button>
+        <div class="focus-seg" id="dirSeg" role="group" aria-label="等级变化">
+          <span class="focus-seg-k"><span class="dot"></span>等级变化</span>
+          <button type="button" class="fs-b" data-dir="" aria-pressed="false">全部</button>
+          <button type="button" class="fs-b" data-dir="up" aria-pressed="false">上升</button>
+          <button type="button" class="fs-b" data-dir="down" aria-pressed="false">下降</button>
+        </div>
+        <button class="focus-chip" type="button" data-focus="detail" aria-pressed="false"><span class="dot"></span>详细数据</button>
+      </div>
+    </div>
+
+    <div class="table-frame"><table id="libTbl"></table></div>
+  </main>
+</div>
+
+<!-- 编辑弹窗 -->
+<div class="modal-mask" id="editMask" aria-hidden="true">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="editTitle">
+    <div class="modal-head">
+      <div>
+        <div class="modal-eyebrow">LIBRARY / EDIT</div>
+        <h2 id="editTitle">编辑剧目</h2>
+      </div>
+      <button class="icon-btn modal-x" id="editClose" type="button" aria-label="关闭"><svg class="icon"><use href="#i-close"/></svg></button>
+    </div>
+    <form id="editForm" class="modal-body">
+      <input type="hidden" id="ed_id" value="">
+      <div class="form-grid">
+        <label class="field span2"><span>剧名 <em>*</em></span><input id="ed_alias" type="text" required placeholder="必填，作为唯一标识"></label>
+        <label class="field"><span>上线时间</span><input id="ed_launch" type="date"></label>
+        <label class="field"><span>制作组</span><input id="ed_team" type="text" placeholder="多人用逗号分隔"></label>
+        <label class="field"><span>付费模式</span><input id="ed_pay_mode" type="text" placeholder="如 IAP / 免费"></label>
+        <label class="field"><span>集数</span><input id="ed_eps" type="text" placeholder="如 80"></label>
+        <label class="field"><span>时长</span><input id="ed_dur" type="text" placeholder="如 90min"></label>
+        <label class="field"><span>付费卡点</span><input id="ed_paywall" type="text" placeholder="如 EP12"></label>
+        <label class="field"><span>实际工期</span><input id="ed_work_days" type="text" placeholder="如 45天"></label>
+        <label class="field"><span>7日评级</span><input id="ed_g7" type="text" placeholder="如 S / A / B"></label>
+        <label class="field"><span>30日评级</span><input id="ed_g30" type="text" placeholder="如 S / A / B"></label>
+        <label class="field"><span>变化</span><input id="ed_change_val" type="text" placeholder="如 ↑1 / ↓1"></label>
+        <label class="field span2"><span>详细数据 · 详情页链接</span><input id="ed_detail" type="url" placeholder="填了即可在表格中点击跳转，如 https://…"></label>
+        <label class="field"><span>频道</span><input id="ed_channel" type="text" placeholder="如 女频"></label>
+        <label class="field"><span>一级标签</span><input id="ed_tag1" type="text" placeholder="如 1：1重绘"></label>
+        <label class="field span2"><span>二级标签</span><input id="ed_tag2" type="text" placeholder="如 AI仿真人-下沉"></label>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn ghost" id="ed_delete"><svg class="icon"><use href="#i-trash"/></svg>删除</button>
+        <div class="modal-foot-right">
+          <button type="button" class="btn ghost" id="ed_cancel">取消</button>
+          <button type="submit" class="btn solid" id="ed_save"><svg class="icon"><use href="#i-check"/></svg>保存到云端</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- 云服务 SDK -->
+<script src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js"></script>
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

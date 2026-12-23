@@ -1,0 +1,537 @@
+/* 剧目库 · 单表视图 —— 数据全部来自 API.library()，占位字段统一处理 */
+(function () {
+  "use strict";
+  const $ = s => document.querySelector(s);
+  const $$ = s => Array.from(document.querySelectorAll(s));
+  const esc = t => String(t == null ? "" : t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  const PH = "<span class=\"ph\">待接入</span>";
+  const TBD = "上线时间待定";
+
+  const D = window.DASH, M = D.meta;
+
+  /* ---------- 云服务：team-shared 剧目库，公开读写 ---------- */
+  const CFG = {
+    endpoint: "https://drama-library-85735.app.workbuddy.host",
+    oauthRelayBaseUrl: "https://www.workbuddy.cn/v2/as/genie-baas/oauth",
+    publishableKey: "wbpk_eP4yeqfFCrB9aaAexL6R2H_R4FRVh016lJOFm5T9ZP2A5lcmGkBPl8U"
+  };
+  let cloud = null;
+  try {
+    if (window.WorkBuddyCloud && window.WorkBuddyCloud.createWorkBuddyCloud) {
+      cloud = window.WorkBuddyCloud.createWorkBuddyCloud(CFG);
+    }
+  } catch (e) { cloud = null; }
+
+  // 云端字段 → 前端行对象（占位字段保留空串，由单元格渲染成「待接入」）
+  // 同时兼容本地 data.js 的字段名（paywall/workDays 等）
+  const mapRow = r => ({
+    id: r.id, alias: r.alias, launch: r.launch || "", ip: r.ip || (r.alias ? `《${r.alias}》` : ""),
+    pay_mode: r.pay_mode || "", eps: r.eps || "", dur: r.dur || "", paywall: r.paywall || "",
+    team: r.team || "", work_days: r.work_days || r.workDays || "", g7: r.g7 || "", g30: r.g30 || "",
+    change_val: r.change_val || "", detail: r.detail || "",
+    channel: r.channel || "", tag1: r.tag1 || "", tag2: r.tag2 || ""
+  });
+
+  // 数据源：本地 data.js 作离线兜底，云端可用时覆盖
+  let LIB = D.lib.map(mapRow);
+
+  /* ---------- 接口层：与 demo 一致的读取入口 ---------- */
+  const API = {
+    meta: () => ({ ...M }),
+    library: params => {
+      let rows = LIB.slice();
+      const p = params || {};
+      if (p.months && p.months.size) rows = rows.filter(x => x.launch && p.months.has(x.launch.slice(0, 7)));
+      if (p.from) rows = rows.filter(x => x.launch && x.launch >= p.from);
+      if (p.to) rows = rows.filter(x => x.launch && x.launch <= p.to);
+      if (p.team) rows = rows.filter(x => x.team && x.team.includes(p.team));
+      if (p.channel) rows = rows.filter(x => x.channel === p.channel);
+      if (p.tag1) rows = rows.filter(x => x.tag1 === p.tag1);
+      if (p.tag2) rows = rows.filter(x => x.tag2 === p.tag2);
+      // 重点关注：字段有值即显示
+      if (p.g7) rows = rows.filter(x => !!x.g7);
+      if (p.g30) rows = rows.filter(x => !!x.g30);
+      if (p.detail) rows = rows.filter(x => !!x.detail);
+      if (p.dir) rows = rows.filter(x => gradeDir(x) === p.dir);
+      if (p.kw) {
+        const k = p.kw.toLowerCase();
+        rows = rows.filter(x => (x.alias || "").toLowerCase().includes(k) || (x.ip || "").toLowerCase().includes(k));
+      }
+      return { total: rows.length, data: rows };
+    }
+  };
+  window.API = API;
+
+  /* ---------- 表头 ---------- */
+  const COLS = [
+    ["剧名", "sticky-col"],
+    ["上线时间", ""], ["付费模式", ""], ["集数", ""], ["时长", ""], ["付费卡点", ""],
+    ["制作组", ""], ["实际工期", ""], ["7日评级", ""], ["30日评级", ""], ["变化", ""],
+    ["频道", ""], ["一级标签", ""], ["二级标签", ""], ["进展", ""]
+  ];
+  const COLW = [180, 118, 118, 78, 78, 155, 145, 112, 104, 104, 104, 96, 130, 145, 165];
+
+  /* ---------- 单元格渲染 ---------- */
+  // 评级分级：S+ > S > A > B > C，用于等级变化判定
+  const gradeRank = g => {
+    if (!g) return -1;
+    const s = String(g).trim().toUpperCase();
+    if (s.startsWith("S+")) return 5;
+    if (s.startsWith("S")) return 4;
+    if (s.startsWith("A")) return 3;
+    if (s.startsWith("B")) return 2;
+    if (s.startsWith("C")) return 1;
+    return -1;
+  };
+  // 等级变化：30日评级 vs 7日评级，两者都有等级时判 up / down，否则 flat
+  const gradeDir = x => {
+    const a = gradeRank(x.g7), b = gradeRank(x.g30);
+    if (a < 0 || b < 0) return "flat";
+    return b > a ? "up" : b < a ? "down" : "flat";
+  };
+  // 进展按上线日期与基准日归类为三态
+  const launchState = x => !x.launch ? ["上线时间待定", "wait"] : (x.launch > M.now ? ["待上线", "match"] : ["已上线", "done"]);
+  const tagCell = v => v ? `<span class="tag">${esc(v)}</span>` : `<span class="tag blank">—</span>`;
+
+  const valOrPH = v => v ? esc(v) : PH;
+  const gradeCell = g => {
+    if (!g) return PH;
+    const s = String(g).trim();
+    const cls = s.toUpperCase().startsWith("S") ? "hi" : s.toUpperCase().startsWith("A") ? "mid" : "low";
+    return `<span class="grade ${cls}">${esc(s)}</span>`;
+  };
+  const editBtn = (id, alias) => `<span class="row-acts"><button class="row-act" type="button" data-act="edit" data-id="${esc(id || "")}" title="编辑" aria-label="编辑${esc(alias)}"><svg class="icon"><use href="#i-edit"/></svg></button><button class="row-act danger" type="button" data-act="del" data-id="${esc(id || "")}" title="删除" aria-label="删除${esc(alias)}"><svg class="icon"><use href="#i-trash"/></svg></button></span>`;
+  const detailLink = v => v ? `<a class="detail-go" href="${esc(v)}" target="_blank" rel="noopener noreferrer" title="查看详细数据" aria-label="查看详细数据"><svg class="icon"><use href="#i-ext"/></svg></a>` : "";
+  const changeCell = x => {
+    const d = gradeDir(x);
+    if (d === "flat") return PH;
+    const raw = x.change_val ? ` <span class="chg-raw">${esc(x.change_val)}</span>` : "";
+    return `<span class="chg ${d}">${d === "up" ? "↑ 上升" : "↓ 下降"}</span>${raw}`;
+  };
+
+  function rowHtml(x, i) {
+    const canEdit = !!x.id; // 云端记录才有 id
+    const cells = [
+      `<span class="name-cell"><b>${esc(x.alias)}</b>${detailLink(x.detail)}${canEdit ? editBtn(x.id, x.alias) : ""}</span>`,
+      x.launch ? `<span class="mono">${esc(x.launch)}</span>` : `<span class="tbd-date">上线时间待定</span>`,
+      valOrPH(x.pay_mode), valOrPH(x.eps), valOrPH(x.dur), valOrPH(x.paywall),
+      valOrPH(x.team), valOrPH(x.work_days),
+      gradeCell(x.g7), gradeCell(x.g30), changeCell(x),
+      tagCell(x.channel), tagCell(x.tag1), tagCell(x.tag2),
+      (() => { const st = launchState(x); return `<span class="prog ${st[1]}">${st[0]}</span>`; })()
+    ];
+    return `<tr style="--i:${i || 0}" data-id="${esc(x.id || "")}">` + cells.map((c, j) => `<td class="${COLS[j][1]}" ${COLW[j] ? `style="min-width:${COLW[j]}px"` : ""}>${c}</td>`).join("") + "</tr>";
+  }
+
+  /* ---------- 筛选状态 ---------- */
+  const F = { kw: "", months: new Set(), from: "", to: "", team: "", channel: "", tag1: "", tag2: "", g7: false, g30: false, detail: false, dir: "" };
+
+  function distinct(key) {
+    return [...new Set(LIB.map(x => x[key]).filter(Boolean))].sort((a, b) => a.localeCompare(b, "zh"));
+  }
+
+  /* ---------- 自定义下拉：把点号路径渲染成层级面包屑 ---------- */
+  const crumbHtml = v => {
+    if (!/[.,，]/.test(v)) return esc(v);
+    const parts = v.split(/[.,，]/).map(s => s.trim()).filter(Boolean);
+    if (parts.length < 2) return esc(v);
+    return parts.map((p, i) => i === parts.length - 1 ? `<b>${esc(p)}</b>` : `<span class="csel-crumb">${esc(p)}</span>`).join('<span class="csel-sep">›</span>');
+  };
+  function buildCsel(sel) {
+    const wrap = sel.closest(".csel");
+    const panel = wrap.querySelector(".csel-panel");
+    const values = ["", ...distinct(sel.id.replace("f_", ""))];
+    // 同步给隐藏 select 补 option，保证 sel.value = v 能被浏览器接受
+    values.forEach(v => { if (![...sel.options].some(o => o.value === v)) { const o = document.createElement("option"); o.value = v; o.textContent = v || "全部"; sel.appendChild(o); } });
+    panel.innerHTML = values.map((v, i) =>
+      `<div class="csel-opt ${i === 0 ? "sel" : ""}" role="option" aria-selected="${i === 0}" data-v="${esc(v)}" data-i="${i}" tabindex="-1">` +
+      `<span class="csel-lab">${i === 0 ? "全部" : crumbHtml(v)}</span>` +
+      `<svg class="icon tick"><use href="#i-check"/></svg></div>`
+    ).join("");
+
+    const btn = wrap.querySelector(".csel-btn");
+    const vEl = wrap.querySelector(".csel-v");
+    const setOpen = on => {
+      wrap.classList.toggle("open", on);
+      btn.setAttribute("aria-expanded", String(on));
+      if (on) {
+        $$(".csel.open").forEach(w => { if (w !== wrap) close(w); });
+        const dp = $("#datePanel"); if (dp) dp.classList.remove("open"); // 与日期面板互斥
+      }
+    };
+    const close = w => { w.classList.remove("open"); w.querySelector(".csel-btn").setAttribute("aria-expanded", "false"); };
+    const choose = opt => {
+      const v = opt.dataset.v;
+      panel.querySelectorAll(".csel-opt").forEach(o => { o.classList.toggle("sel", o === opt); o.setAttribute("aria-selected", String(o === opt)); });
+      vEl.textContent = opt.querySelector(".csel-lab").textContent;
+      sel.value = v;
+      sel.dispatchEvent(new Event("change", { bubbles: true }));
+      setOpen(false);
+    };
+    btn.addEventListener("click", e => { e.stopPropagation(); setOpen(!wrap.classList.contains("open")); });
+    panel.addEventListener("click", e => { const o = e.target.closest(".csel-opt"); if (o) choose(o); });
+    panel.addEventListener("keydown", e => {
+      const opts = [...panel.querySelectorAll(".csel-opt")];
+      let cur = opts.findIndex(o => o.classList.contains("sel"));
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        cur = e.key === "ArrowDown" ? Math.min(cur + 1, opts.length - 1) : Math.max(cur - 1, 0);
+        opts[cur].focus();
+      } else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); choose(opts[Math.max(cur, 0)]); btn.focus(); }
+      else if (e.key === "Escape") { setOpen(false); btn.focus(); }
+    });
+    btn.addEventListener("keydown", e => {
+      if (e.key === "ArrowDown" || e.key === "Enter" || e.key === " ") { e.preventDefault(); setOpen(true); const first = panel.querySelectorAll(".csel-opt")[0]; first && first.focus(); }
+      else if (e.key === "Escape") setOpen(false);
+    });
+    document.addEventListener("click", e => { if (!wrap.contains(e.target)) close(wrap); });
+  }
+  ["f_team", "f_channel", "f_tag1", "f_tag2"].forEach(id => buildCsel($("#" + id)));
+
+  $("#nowMeta").textContent = M.now;
+
+  // 统计条：按上线日期与基准日归类
+  const cnt = {
+    upcoming: LIB.filter(x => !x.launch || x.launch > M.now).length,
+    launched: LIB.filter(x => x.launch && x.launch <= M.now).length
+  };
+  $("#statStrip").innerHTML = [
+    [LIB.length, "在库剧目", "TOTAL"],
+    [cnt.upcoming, "待上线", "UPCOMING"],
+    [cnt.launched, "已上线", "LAUNCHED"]
+  ].map((s, i) => `<div class="stat"><span class="stat-v">${s[0]}</span><span class="stat-l">${s[1]}<small>${s[2]}</small></span></div>`).join("");
+
+  /* ---------- 渲染 ---------- */
+  function render() {
+    const res = API.library(F);
+    const rows = res.data;
+
+    // 按上线月份分组
+    const groups = new Map();
+    rows.forEach(x => {
+      const key = x.launch ? x.launch.slice(0, 7) : TBD;
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(x);
+    });
+
+    // 月份顺序：多选时按所选月份排序展示（含 0 部），否则按有数据的月份展示
+    const entries = [...groups.entries()].sort((a, b) => a[0] === TBD ? 1 : b[0] === TBD ? -1 : a[0].localeCompare(b[0]));
+    const summary = F.months.size
+      ? [...F.months].sort().map(m => [m, rows.filter(x => x.launch && x.launch.slice(0, 7) === m)])
+      : entries.filter(([m]) => m !== TBD);
+
+    // 表格：日期月份摘要条固定在表头下方；「上线时间待定」另起隔离分组带
+    let html = "<thead><tr>" + COLS.map((c, i) => `<th class="${c[1]}" style="min-width:${COLW[i]}px">${c[0]}</th>`).join("") + "</tr>";
+    html += `<tr class="grp-summary"><td colspan="${COLS.length}"><div class="grp-list">` +
+      summary.map(([m, arr]) => `<span class="grp-bar"><span class="gm">${m}</span><span class="gc">${arr.length} 部</span></span>`).join("") +
+      `</div></td></tr></thead>`;
+    if (!rows.length) {
+      html += `<tbody><tr><td colspan="${COLS.length}"><div class="empty"><b>没有符合条件的剧目</b></div></td></tr></tbody>`;
+    } else {
+      let ri = 0;
+      entries.forEach(([m, arr]) => {
+        html += m === TBD
+          ? `<tbody class="grp tbd-grp"><tr class="tbd-band"><td colspan="${COLS.length}"><div class="grp-bar"><span class="gm">${m}</span><span class="gc">${arr.length} 部</span></div></td></tr>`
+          : `<tbody class="grp">`;
+        html += arr.map(x => rowHtml(x, ri++)).join("") + "</tbody>";
+      });
+    }
+    $("#libTbl").innerHTML = html;
+    // 用真实表头 / 摘要条高度驱动吸顶位置
+    const thH = $("#libTbl thead th");
+    if (thH) document.documentElement.style.setProperty("--headH", thH.getBoundingClientRect().height + "px");
+    const sumH = $("#libTbl tr.grp-summary");
+    if (sumH) document.documentElement.style.setProperty("--grpSumH", sumH.getBoundingClientRect().height + "px");
+    syncTbdSticky();
+  }
+
+  /* ---------- 「上线时间待定」分组带吸顶：滚过本组后取消 sticky，避免与摘要条重叠 ---------- */
+  function syncTbdSticky() {
+    const frame = $(".table-frame");
+    const tb = $("#libTbl tbody.tbd-grp");
+    if (!frame || !tb) return;
+    const band = tb.querySelector("tr.tbd-band");
+    if (!band) return;
+    const headH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--headH")) || 53;
+    const sumH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--grpSumH")) || 34;
+    const line = frame.getBoundingClientRect().top + headH + sumH + 1;
+    band.classList.toggle("unstick", tb.getBoundingClientRect().bottom <= line);
+  }
+  $(".table-frame").addEventListener("scroll", syncTbdSticky, { passive: true });
+  window.addEventListener("resize", syncTbdSticky);
+
+  /* ---------- 事件绑定 ---------- */
+  $("#libSearch").addEventListener("input", e => { F.kw = e.target.value.trim(); render(); });
+  [["#f_team", "team"], ["#f_channel", "channel"], ["#f_tag1", "tag1"], ["#f_tag2", "tag2"]].forEach(([sel, key]) => {
+    $(sel).addEventListener("change", e => { F[key] = e.target.value; render(); });
+  });
+  // 重点关注开关：存在即显示，可叠加
+  $$(".focus-chip").forEach(b => b.addEventListener("click", () => {
+    const k = b.dataset.focus;
+    F[k] = !F[k];
+    b.classList.toggle("on", F[k]);
+    b.setAttribute("aria-pressed", String(F[k]));
+    render();
+  }));
+  // 等级变化：全部 / 上升 / 下降（按 7日→30日 评级比较）；重复点当前项或点「全部」可取消
+  $$(".focus-seg .fs-b").forEach(b => b.addEventListener("click", () => {
+    const dir = b.dataset.dir;
+    const cancel = !dir || F.dir === dir;
+    F.dir = cancel ? "" : dir;
+    $$(".focus-seg .fs-b").forEach(o => {
+      const on = !cancel && o === b;
+      o.classList.toggle("on", on);
+      o.setAttribute("aria-pressed", String(on));
+    });
+    $("#dirSeg").classList.toggle("active", !cancel);
+    render();
+  }));
+  $("#f_reset").addEventListener("click", () => {
+    F.kw = F.team = F.channel = F.tag1 = F.tag2 = F.dir = "";
+    F.months.clear();
+    F.g7 = F.g30 = F.detail = false;
+    $$(".focus-chip").forEach(b => { b.classList.remove("on"); b.setAttribute("aria-pressed", "false"); });
+    $$(".focus-seg .fs-b").forEach(o => { o.classList.remove("on"); o.setAttribute("aria-pressed", "false"); });
+    $("#dirSeg").classList.remove("active");
+    $("#libSearch").value = "";
+    $$(".csel").forEach(w => {
+      w.querySelector("select").value = "";
+      w.querySelector(".csel-v").textContent = "全部";
+      w.querySelectorAll(".csel-opt").forEach((o, i) => { o.classList.toggle("sel", i === 0); o.setAttribute("aria-selected", String(i === 0)); });
+    });
+    updateDateText(); drawMonths(); render();
+  });
+
+  /* ---------- 日期选择（多选月份，再次点击取消） ---------- */
+  let dpYear = 2026;
+  const panel = $("#datePanel");
+  $("#dateTrigger").addEventListener("click", e => {
+    e.stopPropagation();
+    const willOpen = !panel.classList.contains("open");
+    panel.classList.toggle("open", willOpen);
+    if (willOpen) $$(".csel.open").forEach(w => { w.classList.remove("open"); w.querySelector(".csel-btn").setAttribute("aria-expanded", "false"); });
+  });
+  document.addEventListener("click", e => { if (!panel.contains(e.target) && e.target !== $("#dateTrigger") && !$("#dateTrigger").contains(e.target)) panel.classList.remove("open"); });
+  panel.addEventListener("click", e => e.stopPropagation());
+
+  function drawMonths() {
+    $("#dpTitle").textContent = dpYear + " 年";
+    const box = $("#dpMonths");
+    box.innerHTML = "";
+    for (let m = 1; m <= 12; m++) {
+      const key = `${dpYear}-${String(m).padStart(2, "0")}`;
+      const on = F.months.has(key);
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "dp-m" + (on ? " in" : "");
+      b.setAttribute("aria-pressed", String(on));
+      b.textContent = m + "月";
+      b.addEventListener("click", () => {
+        if (on) F.months.delete(key); else F.months.add(key);
+        updateDateText(); drawMonths(); render();
+      });
+      box.appendChild(b);
+    }
+    $("#dpHint").textContent = F.months.size ? `已选 ${F.months.size} 个月` : "可多选月份";
+  }
+  function updateDateText() {
+    const sel = [...F.months].sort();
+    $("#dateText").textContent = !sel.length ? "全部日期"
+      : sel.length === 1 ? sel[0]
+      : `${sel[0]} 等 ${sel.length} 个月`;
+  }
+  $$(".dp-nav [data-nav]").forEach(b => b.addEventListener("click", () => {
+    const n = b.dataset.nav;
+    if (n === "prev") dpYear--;
+    else if (n === "next") dpYear++;
+    drawMonths();
+    const p = $("#datePanel");
+    p.classList.remove("dp-animate");
+    void p.offsetWidth;                // 强制重排以重启动画
+    p.classList.add("dp-animate");
+  }));
+  $("#dateClear").addEventListener("click", () => { F.months.clear(); updateDateText(); drawMonths(); render(); });
+
+  /* ---------- 导出 CSV ---------- */
+  $("#f_export").addEventListener("click", () => {
+    const rows = API.library(F).data;
+    const heads = COLS.map(c => c[0]).concat("详细数据");
+    const escCsv = v => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`;
+    const lines = [heads.map(escCsv).join(",")];
+    rows.forEach(x => {
+      const dirTxt = { up: "上升", down: "下降", flat: "" }[gradeDir(x)];
+      const vals = [
+        x.alias, x.launch || "上线时间待定", x.pay_mode || "待接入", x.eps || "待接入", x.dur || "待接入", x.paywall || "待接入",
+        x.team || "待接入", x.work_days || "待接入", x.g7 || "待接入", x.g30 || "待接入", dirTxt || x.change_val || "待接入",
+        x.channel, x.tag1, x.tag2, launchState(x)[0], x.detail || ""
+      ];
+      lines.push(vals.map(escCsv).join(","));
+    });
+    const blob = new Blob(["\ufeff" + lines.join("\n")], { type: "text/csv;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "剧目库_" + M.now + ".csv";
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+
+  /* ---------- 云端读取 ---------- */
+  function setCloudStatus(text, kind) {
+    const el = $("#cloudStatus");
+    if (!el) return;
+    el.textContent = text;
+    el.className = "cloud-status " + (kind || "");
+  }
+  async function loadFromCloud() {
+    if (!cloud) { setCloudStatus("离线模式 · 本地预览", "off"); return; }
+    try {
+      const { data, error } = await cloud.database.from("dramas").select("*").order("id", { ascending: true });
+      if (error) throw error;
+      if (data && data.length) {
+        LIB = data.map(mapRow);
+        buildFilters();
+        // 统计条按新数据更新
+        const cnt = {
+          upcoming: LIB.filter(x => !x.launch || x.launch > M.now).length,
+          launched: LIB.filter(x => x.launch && x.launch <= M.now).length
+        };
+        $("#statStrip").innerHTML = [
+          [LIB.length, "在库剧目", "TOTAL"], [cnt.upcoming, "待上线", "UPCOMING"], [cnt.launched, "已上线", "LAUNCHED"]
+        ].map((s, i) => `<div class="stat"><span class="stat-v">${s[0]}</span><span class="stat-l">${s[1]}<small>${s[2]}</small></span></div>`).join("");
+        setCloudStatus("云端已连接 · 实时同步", "on");
+      } else {
+        setCloudStatus("云端已连接 · 空库", "on");
+      }
+    } catch (e) {
+      setCloudStatus("云端连接失败 · 显示本地数据", "off");
+    }
+    render();
+  }
+
+  /* ---------- 编辑 / 新增 / 删除 ---------- */
+  const FIELDS = [
+    ["ed_alias", "alias"], ["ed_launch", "launch"], ["ed_team", "team"],
+    ["ed_pay_mode", "pay_mode"], ["ed_eps", "eps"], ["ed_dur", "dur"],
+    ["ed_paywall", "paywall"], ["ed_work_days", "work_days"], ["ed_g7", "g7"],
+    ["ed_g30", "g30"], ["ed_change_val", "change_val"], ["ed_detail", "detail"], ["ed_channel", "channel"],
+    ["ed_tag1", "tag1"], ["ed_tag2", "tag2"]
+  ];
+  const mask = $("#editMask");
+  let editingId = null;
+
+  function fillForm(x) {
+    FIELDS.forEach(([dom, key]) => { $("#" + dom).value = x[key] || ""; });
+    $("#editTitle").textContent = x.id ? "编辑剧目" : "新增剧目";
+    $("#ed_delete").style.display = x.id ? "" : "none";
+    $("#ed_alias").readOnly = !!x.id; // 剧名是业务键，编辑时不可改
+  }
+  function openForm(x) {
+    editingId = x.id || null;
+    fillForm(x);
+    mask.classList.add("open");
+    mask.setAttribute("aria-hidden", "false");
+    document.body.classList.add("modal-open");
+    setTimeout(() => $("#ed_alias").focus(), 120);
+  }
+  function closeForm() {
+    mask.classList.remove("open");
+    mask.setAttribute("aria-hidden", "true");
+    document.body.classList.remove("modal-open");
+  }
+  function showToast(msg, kind) {
+    let t = $("#toast");
+    if (!t) { t = document.createElement("div"); t.id = "toast"; document.body.appendChild(t); }
+    t.textContent = msg;
+    t.className = "toast show " + (kind || "");
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => t.classList.remove("show"), 2600);
+  }
+
+  $("#f_add").addEventListener("click", () => openForm({}));
+  $("#editClose").addEventListener("click", closeForm);
+  $("#ed_cancel").addEventListener("click", closeForm);
+  mask.addEventListener("click", e => { if (e.target === mask) closeForm(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && mask.classList.contains("open")) closeForm(); });
+
+  // 表格内的编辑 / 删除按钮（事件委托）
+  $("#libTbl").addEventListener("click", async e => {
+    const btn = e.target.closest(".row-act");
+    if (!btn) return;
+    const id = btn.dataset.id;
+    const row = LIB.find(x => String(x.id) === String(id));
+    if (!row) return;
+    if (btn.dataset.act === "edit") { openForm(row); return; }
+    if (btn.dataset.act === "del") {
+      if (!confirm(`确定删除「${row.alias}」？此操作不可恢复。`)) return;
+      if (!cloud) { showToast("离线模式无法删除", "err"); return; }
+      try {
+        const { error } = await cloud.database.from("dramas").delete().eq("id", id);
+        if (error) throw error;
+        showToast("已删除"); closeForm(); await loadFromCloud();
+      } catch (err) { showToast("删除失败：" + (err.message || "请重试"), "err"); }
+    }
+  });
+
+  $("#editForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    if (!cloud) { showToast("离线模式无法保存，请在已发布页面填写", "err"); return; }
+    const payload = {};
+    FIELDS.forEach(([dom, key]) => {
+      const v = $("#" + dom).value.trim();
+      payload[key] = (key === "alias") ? v : (v === "" ? null : v);
+    });
+    if (!payload.alias) { showToast("剧名不能为空", "err"); return; }
+    const btn = $("#ed_save");
+    btn.disabled = true; btn.textContent = "保存中…";
+    try {
+      const db = cloud.database.from("dramas");
+      if (editingId) {
+        const { error } = await db.update(payload).eq("id", editingId);
+        if (error) throw error;
+      } else {
+        const { error } = await db.insert(payload);
+        if (error) throw error;
+      }
+      showToast(editingId ? "已保存到云端" : "已新增到云端");
+      closeForm();
+      await loadFromCloud();
+    } catch (err) {
+      showToast("保存失败：" + (err.message || "请重试"), "err");
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = '<svg class="icon"><use href="#i-check"/></svg>保存到云端';
+    }
+  });
+
+  $("#ed_delete").addEventListener("click", async () => {
+    if (!editingId) return;
+    const row = LIB.find(x => String(x.id) === String(editingId));
+    if (!confirm(`确定删除「${row ? row.alias : "该剧"}」？此操作不可恢复。`)) return;
+    if (!cloud) { showToast("离线模式无法删除", "err"); return; }
+    try {
+      const { error } = await cloud.database.from("dramas").delete().eq("id", editingId);
+      if (error) throw error;
+      showToast("已删除"); closeForm(); await loadFromCloud();
+    } catch (err) { showToast("删除失败：" + (err.message || "请重试"), "err"); }
+  });
+
+  // 重建筛选下拉（云端数据变化后）
+  function buildFilters() {
+    [["f_team", "team"], ["f_channel", "channel"], ["f_tag1", "tag1"], ["f_tag2", "tag2"]].forEach(([id, key]) => {
+      const sel = $("#" + id);
+      const values = ["", ...distinct(key)];
+      values.forEach(v => { if (![...sel.options].some(o => o.value === v)) { const o = document.createElement("option"); o.value = v; o.textContent = v || "全部"; sel.appendChild(o); } });
+      const wrap = sel.closest(".csel");
+      const panel = wrap.querySelector(".csel-panel");
+      const vEl = wrap.querySelector(".csel-v");
+      panel.innerHTML = values.map((v, i) =>
+        `<div class="csel-opt ${i === 0 ? "sel" : ""}" role="option" aria-selected="${i === 0}" data-v="${esc(v)}" data-i="${i}" tabindex="-1"><span class="csel-lab">${i === 0 ? "全部" : crumbHtml(v)}</span><svg class="icon tick"><use href="#i-check"/></svg></div>`
+      ).join("");
+      if (sel.value && !values.includes(sel.value)) { sel.value = ""; vEl.textContent = "全部"; }
+    });
+  }
+
+  drawMonths();
+  render();
+  loadFromCloud();
+})();

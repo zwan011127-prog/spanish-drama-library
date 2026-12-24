@@ -7,6 +7,7 @@
 - `index.html` — 页面入口（直接打开即可预览）
 - `assets/app.js` — 筛选、渲染、云端读写、新增 / 编辑 / 删除、导出 CSV
 - `assets/style.css` — 8pt 紧凑栅格、条头吸顶、粉色视觉体系
+- `assets/options.js` — **固定选项清单**（制作组成员 / 一级标签 / 二级标签），筛选下拉与填表下拉共用
 - `assets/data.js` — 离线兜底种子数据（仅 `window.DASH`，24 部剧）；线上以云端表为准
 - `.nojekyll` — GitHub Pages 兼容
 
@@ -15,6 +16,22 @@
 线上部署在 WorkBuddy Cloud Service，应用 ID `wbapp_eP4yeqfFCrB9aaAexL6R2H`，数据表 `dramas`（公开读写，团队共享）；`assets/app.js` 中的 `CFG` 保存云端 endpoint 与 publishableKey。
 
 字段：`alias`（剧名，业务键）、`launch`（上线日期 /「上线时间待定」）、`pay_mode`、`eps`、`dur`、`paywall`、`team`、`work_days`、`g7`、`g30`、`change_val`、`channel`、`tag1`、`tag2`、`detail`，`updated_at` 自动维护。
+
+## 选项清单维护
+
+「制作组 / 一级标签 / 二级标签」的筛选选项与填表选项统一来自 `assets/options.js`：
+
+```js
+window.DRAMA_OPTIONS = {
+  team: ["金阳", "庞旭然", "小雅"],
+  tag1: ["1：1重绘", "轻度改编", "深度改编"],
+  tag2: ["AI仿真人-精品", "AI仿真人-下沉"]
+};
+```
+
+- **重命名 / 删除选项**：直接修改上面数组，重新部署即可；若云端已有剧目还用着旧值，需同步批量更新 `dramas` 表对应字段。
+- **新增选项**：改数组，或在填表弹窗点「＋ 新增」临时添加（仅保存在当前浏览器，方便临时录入）。
+- 制作组在填表时多选，保存为英文逗号分隔的组合值（如 `金阳,庞旭然`）；筛选下拉按成员级匹配，历史组合值不会丢。
 
 ## 功能
 

@@ -9,6 +9,36 @@
 
   const D = window.DASH, M = D.meta;
 
+  /* ---------- 固定选项清单：assets/options.js + 本机临时新增 ---------- */
+  const OPT_KEY = "drama_lib_options_v1";
+  const BASE_OPT = window.DRAMA_OPTIONS || { team: [], tag1: [], tag2: [] };
+  let ADDED = {};
+  try { ADDED = JSON.parse(localStorage.getItem(OPT_KEY) || "{}") || {}; } catch (e) { ADDED = {}; }
+  const splitTeam = s => String(s || "").split(/[.,，、]/).map(x => x.trim()).filter(Boolean);
+  const optList = key => {
+    const set = new Set();
+    [...(BASE_OPT[key] || []), ...(ADDED[key] || [])].forEach(v => { if (v) set.add(String(v).trim()); });
+    return [...set];
+  };
+  const addOption = (key, val) => {
+    const v = String(val || "").trim();
+    if (!v || (key === "team" && /[.,，、]/.test(v))) return null;
+    if (!optList(key).includes(v)) {
+      ADDED[key] = [...(ADDED[key] || []), v];
+      try { localStorage.setItem(OPT_KEY, JSON.stringify(ADDED)); } catch (e) {}
+    }
+    return v;
+  };
+  // 清单 ∪ 历史数据中实际出现的值，保证旧数据始终可筛
+  const optWithData = key => {
+    const set = new Set(optList(key));
+    LIB.forEach(x => {
+      if (key === "team") splitTeam(x.team).forEach(v => set.add(v));
+      else if (x[key]) set.add(String(x[key]).trim());
+    });
+    return [...set].sort((a, b) => a.localeCompare(b, "zh"));
+  };
+
   /* ---------- 云服务：team-shared 剧目库，公开读写 ---------- */
   const CFG = {
     endpoint: "https://drama-library-85735.app.workbuddy.host",
@@ -44,7 +74,7 @@
       if (p.months && p.months.size) rows = rows.filter(x => x.launch && p.months.has(x.launch.slice(0, 7)));
       if (p.from) rows = rows.filter(x => x.launch && x.launch >= p.from);
       if (p.to) rows = rows.filter(x => x.launch && x.launch <= p.to);
-      if (p.team) rows = rows.filter(x => x.team && x.team.includes(p.team));
+      if (p.team) rows = rows.filter(x => splitTeam(x.team).includes(p.team));
       if (p.channel) rows = rows.filter(x => x.channel === p.channel);
       if (p.tag1) rows = rows.filter(x => x.tag1 === p.tag1);
       if (p.tag2) rows = rows.filter(x => x.tag2 === p.tag2);
@@ -126,10 +156,6 @@
   /* ---------- 筛选状态 ---------- */
   const F = { kw: "", months: new Set(), from: "", to: "", team: "", channel: "", tag1: "", tag2: "", g7: false, g30: false, detail: false, dir: "" };
 
-  function distinct(key) {
-    return [...new Set(LIB.map(x => x[key]).filter(Boolean))].sort((a, b) => a.localeCompare(b, "zh"));
-  }
-
   /* ---------- 自定义下拉：把点号路径渲染成层级面包屑 ---------- */
   const crumbHtml = v => {
     if (!/[.,，]/.test(v)) return esc(v);
@@ -140,7 +166,7 @@
   function buildCsel(sel) {
     const wrap = sel.closest(".csel");
     const panel = wrap.querySelector(".csel-panel");
-    const values = ["", ...distinct(sel.id.replace("f_", ""))];
+    const values = ["", ...optWithData(sel.id.replace("f_", ""))];
     // 同步给隐藏 select 补 option，保证 sel.value = v 能被浏览器接受
     values.forEach(v => { if (![...sel.options].some(o => o.value === v)) { const o = document.createElement("option"); o.value = v; o.textContent = v || "全部"; sel.appendChild(o); } });
     panel.innerHTML = values.map((v, i) =>
@@ -410,7 +436,7 @@
 
   /* ---------- 编辑 / 新增 / 删除 ---------- */
   const FIELDS = [
-    ["ed_alias", "alias"], ["ed_launch", "launch"], ["ed_team", "team"],
+    ["ed_alias", "alias"], ["ed_launch", "launch"],
     ["ed_pay_mode", "pay_mode"], ["ed_eps", "eps"], ["ed_dur", "dur"],
     ["ed_paywall", "paywall"], ["ed_work_days", "work_days"], ["ed_g7", "g7"],
     ["ed_g30", "g30"], ["ed_change_val", "change_val"], ["ed_detail", "detail"], ["ed_channel", "channel"],
@@ -419,8 +445,45 @@
   const mask = $("#editMask");
   let editingId = null;
 
+  // 依据清单渲染弹窗内的制作组 chip 与标签下拉
+  function renderFormOptions(teamVal, tag1Val, tag2Val) {
+    const picked = new Set(splitTeam(teamVal));
+    $("#ed_team_chips").innerHTML = optList("team").map(v =>
+      `<button type="button" class="opt-chip ${picked.has(v) ? "on" : ""}" data-team="${esc(v)}" aria-pressed="${picked.has(v)}">${esc(v)}</button>`
+    ).join("") + `<button type="button" class="opt-chip opt-chip-add" data-open-add="team" title="新增制作组成员">＋ 新增</button>`;
+    [["ed_tag1", "tag1", tag1Val], ["ed_tag2", "tag2", tag2Val]].forEach(([dom, key, val]) => {
+      if (val && !optList(key).includes(val)) addOption(key, val); // 历史值自动纳入清单
+      const list = optList(key);
+      $("#" + dom).innerHTML = `<option value="">（空）</option>` + list.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join("");
+      $("#" + dom).value = val || "";
+    });
+  }
+  function formTeam() {
+    const picked = new Set($$("#ed_team_chips .opt-chip.on").map(b => b.dataset.team));
+    return optList("team").filter(v => picked.has(v)).join(",");
+  }
+  function commitAdd(key) {
+    const box = $("#ed_" + key + "_add");
+    const inp = box.querySelector("input");
+    const v = addOption(key, inp.value);
+    if (!v) { showToast("请输入有效的选项名称", "err"); inp.focus(); return; }
+    box.hidden = true;
+    renderFormOptions(formTeam(), $("#ed_tag1").value, $("#ed_tag2").value);
+    if (key === "team") {
+      const chip = $$("#ed_team_chips .opt-chip").find(c => c.dataset.team === v);
+      if (chip) { chip.classList.add("on"); chip.setAttribute("aria-pressed", "true"); }
+    } else {
+      $("#ed_" + key).value = v;
+    }
+    buildFilters(); // 同步筛选下拉
+    showToast("已新增选项「" + v + "」");
+  }
+
   function fillForm(x) {
     FIELDS.forEach(([dom, key]) => { $("#" + dom).value = x[key] || ""; });
+    splitTeam(x.team).forEach(v => addOption("team", v));
+    renderFormOptions(x.team, x.tag1, x.tag2);
+    ["team", "tag1", "tag2"].forEach(k => { $("#ed_" + k + "_add").hidden = true; });
     $("#editTitle").textContent = x.id ? "编辑剧目" : "新增剧目";
     $("#ed_delete").style.display = x.id ? "" : "none";
     $("#ed_alias").readOnly = !!x.id; // 剧名是业务键，编辑时不可改
@@ -453,6 +516,31 @@
   mask.addEventListener("click", e => { if (e.target === mask) closeForm(); });
   document.addEventListener("keydown", e => { if (e.key === "Escape" && mask.classList.contains("open")) closeForm(); });
 
+  // 选项选择器事件
+  $("#ed_team_chips").addEventListener("click", e => {
+    if (e.target.closest("[data-open-add]")) {
+      const box = $("#ed_team_add");
+      box.hidden = !box.hidden;
+      if (!box.hidden) { const inp = box.querySelector("input"); inp.value = ""; inp.focus(); }
+      return;
+    }
+    const b = e.target.closest(".opt-chip");
+    if (!b) return;
+    const on = !b.classList.contains("on");
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", String(on));
+  });
+  $$("[data-open-add]").forEach(b => b.addEventListener("click", () => {
+    const box = $("#ed_" + b.dataset.openAdd + "_add");
+    box.hidden = !box.hidden;
+    if (!box.hidden) { const inp = box.querySelector("input"); inp.value = ""; inp.focus(); }
+  }));
+  $$("[data-add]").forEach(b => b.addEventListener("click", () => commitAdd(b.dataset.add)));
+  $$(".opt-inline input").forEach(inp => inp.addEventListener("keydown", e => {
+    if (e.key === "Enter") { e.preventDefault(); commitAdd(inp.closest(".opt-inline").querySelector("[data-add]").dataset.add); }
+    else if (e.key === "Escape") { inp.closest(".opt-inline").hidden = true; }
+  }));
+
   // 表格内的编辑 / 删除按钮（事件委托）
   $("#libTbl").addEventListener("click", async e => {
     const btn = e.target.closest(".row-act");
@@ -480,6 +568,7 @@
       const v = $("#" + dom).value.trim();
       payload[key] = (key === "alias") ? v : (v === "" ? null : v);
     });
+    payload.team = formTeam() || null;
     if (!payload.alias) { showToast("剧名不能为空", "err"); return; }
     const btn = $("#ed_save");
     btn.disabled = true; btn.textContent = "保存中…";
@@ -519,7 +608,7 @@
   function buildFilters() {
     [["f_team", "team"], ["f_channel", "channel"], ["f_tag1", "tag1"], ["f_tag2", "tag2"]].forEach(([id, key]) => {
       const sel = $("#" + id);
-      const values = ["", ...distinct(key)];
+      const values = ["", ...optWithData(key)];
       values.forEach(v => { if (![...sel.options].some(o => o.value === v)) { const o = document.createElement("option"); o.value = v; o.textContent = v || "全部"; sel.appendChild(o); } });
       const wrap = sel.closest(".csel");
       const panel = wrap.querySelector(".csel-panel");

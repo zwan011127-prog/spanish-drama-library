@@ -337,6 +337,25 @@ body.modal-open{overflow:hidden}
 .field input:focus{outline:none;border-color:var(--accent);background:var(--card);box-shadow:0 0 0 4px rgba(200,128,128,.18),0 0 0 1px rgba(176,72,72,.28)}
 .field input[readonly]{background:var(--wash);color:var(--muted);cursor:not-allowed}
 .field input::placeholder{color:var(--faint)}
+/* 选项清单选择器：制作组多选 chip / 标签下拉 + 临时新增 */
+.opt-hint{font-size:11px;font-weight:500;color:var(--faint);margin-left:4px}
+.opt-chips{display:flex;flex-wrap:wrap;gap:6px;min-height:36px;padding:5px 6px;border:1px solid var(--line);border-radius:var(--r);background:var(--wash);align-content:flex-start}
+.opt-chip{height:24px;padding:0 10px;border:1px solid var(--line2);border-radius:3px;background:var(--card);color:var(--ink2);font-size:12px;font-family:inherit;cursor:pointer;transition:border-color .14s,background .14s,color .14s}
+.opt-chip:hover{border-color:var(--accent)}
+.opt-chip.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);font-weight:650}
+.opt-select{display:flex;gap:6px;align-items:stretch}
+.opt-select select{flex:1;min-width:0;height:36px;padding:0 11px;border:1px solid var(--line);border-radius:var(--r);background:var(--wash);font-size:13px;color:var(--ink);font-family:inherit}
+.opt-select select:focus{outline:none;border-color:var(--accent);background:var(--card);box-shadow:0 0 0 4px rgba(200,128,128,.18),0 0 0 1px rgba(176,72,72,.28)}
+.opt-add-t{height:36px;padding:0 10px;border:1px dashed var(--line);border-radius:var(--r);background:transparent;color:var(--muted);font-size:12px;font-family:inherit;cursor:pointer;white-space:nowrap;flex:none;transition:border-color .14s,color .14s}
+.opt-add-t:hover{color:var(--accent);border-color:var(--accent)}
+.opt-chip.opt-chip-add{border-style:dashed;background:transparent;color:var(--muted);font-weight:500}
+.opt-chip.opt-chip-add:hover{border-color:var(--accent);color:var(--accent)}
+.opt-inline{display:flex;gap:6px;align-items:center;margin-top:2px}
+.opt-inline[hidden]{display:none}
+.opt-inline input{flex:1;min-width:0;height:30px;padding:0 9px;border:1px solid var(--accent);border-radius:var(--r);background:var(--card);font-size:12.5px;font-family:inherit;color:var(--ink)}
+.opt-inline input:focus{outline:none;box-shadow:0 0 0 3px rgba(200,128,128,.18)}
+.opt-add-b{height:30px;padding:0 10px;border:1px solid var(--accent);border-radius:var(--r);background:var(--accent-soft);color:var(--accent);font-size:12px;font-family:inherit;cursor:pointer;flex:none}
+.opt-add-b:hover{background:var(--accent);color:#fff}
 .modal-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:20px;padding-top:14px;border-top:1px solid var(--line2)}
 .modal-foot-right{display:flex;gap:10px}
 .btn:disabled{opacity:.6;cursor:not-allowed}

@@ -232,9 +232,9 @@
     ["剧名", "sticky-col"],
     ["上线时间", ""], ["付费模式", ""], ["集数", ""], ["时长", ""], ["付费卡点", ""],
     ["制作组", ""], ["实际工期", ""], ["7日评级", ""], ["30日评级", ""], ["变化", ""],
-    ["频道", ""], ["一级标签", ""], ["二级标签", ""], ["进展", ""]
+    ["频道", ""], ["一级标签", ""], ["二级标签", ""]
   ];
-  const COLW = [180, 118, 118, 78, 78, 155, 145, 112, 104, 104, 104, 96, 130, 145, 165];
+  const COLW = [180, 118, 118, 78, 78, 155, 145, 112, 104, 104, 104, 96, 130, 145];
 
   /* ---------- 单元格渲染 ---------- */
   // 评级分级：S+ > S > A > B > C，用于等级变化判定
@@ -254,8 +254,6 @@
     if (a < 0 || b < 0) return "flat";
     return b > a ? "up" : b < a ? "down" : "flat";
   };
-  // 进展按上线日期与基准日归类为三态
-  const launchState = x => !x.launch ? ["上线时间待定", "wait"] : (x.launch > M.now ? ["待上线", "match"] : ["已上线", "done"]);
   const tagCell = v => {
     const list = splitMulti(v);
     return list.length
@@ -296,8 +294,7 @@
       valOrPH(x.pay_mode), valOrPH(x.eps), valOrPH(x.dur), valOrPH(x.paywall),
       teamCell(x), valOrPH(x.work_days),
       gradeCell(x.g7), gradeCell(x.g30), changeCell(x),
-      tagCell(x.channel), tagCell(x.tag1), tagCell(x.tag2),
-      (() => { const st = launchState(x); return `<span class="prog ${st[1]}">${st[0]}</span>`; })()
+      tagCell(x.channel), tagCell(x.tag1), tagCell(x.tag2)
     ];
     return `<tr style="--i:${i || 0}" data-id="${esc(x.id || "")}">` + cells.map((c, j) => `<td class="${COLS[j][1]}" ${COLW[j] ? `style="min-width:${COLW[j]}px"` : ""}>${c}</td>`).join("") + "</tr>";
   }
@@ -685,7 +682,7 @@
       const vals = [
         x.alias, x.launch || "上线时间待定", x.pay_mode || "待接入", x.eps || "待接入", x.dur || "待接入", x.paywall || "待接入",
         x.team || "待接入", x.work_days || "待接入", x.g7 || "待接入", x.g30 || "待接入", dirTxt || x.change_val || "待接入",
-        x.channel, x.tag1, x.tag2, launchState(x)[0], x.vendor || "", x.detail || ""
+        x.channel, x.tag1, x.tag2, x.vendor || "", x.detail || ""
       ];
       lines.push(vals.map(escCsv).join(","));
     });

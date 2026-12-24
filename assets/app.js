@@ -948,13 +948,15 @@
   // 上线日期：「待上线」即 launch 留空，与表格「上线时间待定」一致
   function syncLaunchTbd() {
     const btn = $("#ed_launch_tbd");
-    const tbd = !$("#ed_launch").value;
+    const inp = $("#ed_launch");
+    const tbd = !inp.value;
     btn.classList.toggle("on", tbd);
     btn.setAttribute("aria-pressed", String(tbd));
+    inp.closest(".date-field").classList.toggle("is-tbd", tbd);
   }
   $("#ed_launch_tbd").addEventListener("click", () => {
     const inp = $("#ed_launch");
-    if (!inp.value) { inp.focus(); return; } // 已是待上线，再点回到日期输入
+    if (!inp.value) { inp.focus(); try { inp.showPicker?.(); } catch (e) {} return; } // 已是待上线，再点唤出日期选择
     inp.value = "";
     syncLaunchTbd();
     showToast("已设为待上线");

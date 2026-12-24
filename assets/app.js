@@ -38,8 +38,15 @@
     });
     return [...set].sort((a, b) => a.localeCompare(b, "zh"));
   };
-  // 二级标签保留分组顺序（不清序），并补入历史数据里的额外值
+  // 二级标签严格按分组顺序排列（含临时新增词的归属），并补入历史数据里的额外值
   const optWithDataOrdered = key => {
+    if (key === "tag2") {
+      const list = TAG2_GROUP_NAMES.flatMap(g => TAG2_GROUPS[g] || []);
+      const set = new Set(list);
+      LIB.forEach(x => { if (x.tag2) { const v = String(x.tag2).trim(); if (v && !set.has(v)) { set.add(v); list.push(v); } } });
+      (ADDED.tag2 || []).forEach(v => { if (v && !set.has(v)) { set.add(v); list.push(v); } });
+      return list;
+    }
     const list = optList(key);
     const set = new Set(list);
     LIB.forEach(x => { if (x[key]) { const v = String(x[key]).trim(); if (v && !set.has(v)) { set.add(v); list.push(v); } } });
@@ -51,6 +58,12 @@
   const TAG2_GROUP_NAMES = Object.keys(TAG2_GROUPS);
   const TAG2_OWNER = new Map();
   TAG2_GROUP_NAMES.forEach(g => (TAG2_GROUPS[g] || []).forEach(v => { if (!TAG2_OWNER.has(v)) TAG2_OWNER.set(v, g); }));
+  // 本机临时新增的二级标签若记录了归属分组，重新载入时一并恢复
+  Object.entries(ADDED._tag2Group || {}).forEach(([v, g]) => {
+    if (!TAG2_GROUPS[g]) return;
+    if (!TAG2_GROUPS[g].includes(v)) TAG2_GROUPS[g].push(v);
+    if (!TAG2_OWNER.has(v)) TAG2_OWNER.set(v, g);
+  });
   const tag2GroupOf = v => TAG2_OWNER.get(v) || "其他";
 
   // 单个 token 的最佳匹配：优先连续子串，其次按顺序字序，最后允许 1 字替换容错
@@ -246,7 +259,8 @@
     return parts.map((p, i) => i === parts.length - 1 ? `<b>${esc(p)}</b>` : `<span class="csel-crumb">${esc(p)}</span>`).join('<span class="csel-sep">›</span>');
   };
   // 选项超过 20 项时，下拉顶部自动附搜索框；二级标签额外附一级分类分段控件
-  function cselPanelHtml(values, label, grouped) {
+  function cselPanelHtml(values, label, grouped, emptyLabel) {
+    const empty = emptyLabel || "全部";
     const search = values.length > 20
       ? `<input class="csel-search" type="search" placeholder="${grouped ? "模糊搜索二级标签，如 闪婚 / 契婚" : "搜索" + label + "…"}" aria-label="搜索${label}">`
       : "";
@@ -258,7 +272,7 @@
       : "";
     return search + segs + `<div class="csel-list">` + values.map((v, i) =>
       `<div class="csel-opt ${i === 0 ? "sel" : ""}" role="option" aria-selected="${i === 0}" data-v="${esc(v)}" data-i="${i}" tabindex="-1">` +
-      `<span class="csel-lab">${i === 0 ? "全部" : crumbHtml(v)}</span>` +
+      `<span class="csel-lab">${i === 0 ? empty : crumbHtml(v)}</span>` +
       `<svg class="icon tick"><use href="#i-check"/></svg></div>`
     ).join("") + `</div>`;
   }
@@ -275,6 +289,7 @@
     const list = panel.querySelector(".csel-list");
     const segs = panel.querySelector(".csel-segs");
     const hint = panel.querySelector(".csel-hint");
+    const emptyLabel = panel.dataset.empty || "全部";
     let seg = "";
     const syncSegs = () => segs.querySelectorAll(".seg-tab").forEach(b => b.classList.toggle("on", b.dataset.seg === seg));
     const apply = () => {
@@ -283,7 +298,7 @@
       const opts = [...list.querySelectorAll(".csel-opt")];
       opts.forEach(o => {
         o.hidden = o.dataset.v === "" && (!!q || !!seg);
-        o.querySelector(".csel-lab").innerHTML = o.dataset.v === "" ? "全部" : fuzzyHi(o.dataset.v, q);
+        o.querySelector(".csel-lab").innerHTML = o.dataset.v === "" ? emptyLabel : fuzzyHi(o.dataset.v, q);
       });
       let result = opts.filter(o => o.dataset.v !== "");
       if (seg) result = result.filter(o => tag2GroupOf(o.dataset.v) === seg);
@@ -320,6 +335,7 @@
       syncSegs();
       apply();
     });
+    panel._setSeg = s => { seg = TAG2_GROUP_NAMES.includes(s) ? s : ""; syncSegs(); apply(); };
     panel._resetSearch = () => { inp.value = ""; seg = ""; syncSegs(); apply(); };
     apply();
   }
@@ -331,7 +347,8 @@
     const values = ["", ...(grouped ? optWithDataOrdered(key) : optWithData(key))];
     // 同步给隐藏 select 补 option，保证 sel.value = v 能被浏览器接受
     values.forEach(v => { if (![...sel.options].some(o => o.value === v)) { const o = document.createElement("option"); o.value = v; o.textContent = v || "全部"; sel.appendChild(o); } });
-    panel.innerHTML = cselPanelHtml(values, wrap.dataset.label || "选项", grouped);
+    panel.dataset.empty = wrap.dataset.empty || "全部";
+    panel.innerHTML = cselPanelHtml(values, wrap.dataset.label || "选项", grouped, panel.dataset.empty);
     bindCselSearch(panel, grouped);
 
     const btn = wrap.querySelector(".csel-btn");
@@ -605,49 +622,115 @@
   const mask = $("#editMask");
   let editingId = null;
 
-  // 二级标签：按一级分段 + 模糊检索排序，始终保留已选值不丢失
+  /* ---------- 填表弹窗：二级标签统一选择器（与筛选下拉同款分段 + 模糊检索） ---------- */
+  const edTag2Wrap = $("#ed_tag2_csel");
+  const edTag2Sel = $("#ed_tag2");
+  const edTag2Panel = edTag2Wrap.querySelector(".csel-panel");
+  const edTag2Btn = edTag2Wrap.querySelector(".csel-btn");
+  const edTag2V = edTag2Wrap.querySelector(".csel-v");
   let formTag2Seg = "";
-  function renderFormTag2Segs(active) {
-    formTag2Seg = active || "";
-    $("#ed_tag2_segs").innerHTML =
-      `<button type="button" class="seg-tab ${formTag2Seg === "" ? "on" : ""}" data-seg="">全部</button>` +
-      TAG2_GROUP_NAMES.map(g => `<button type="button" class="seg-tab ${formTag2Seg === g ? "on" : ""}" data-seg="${esc(g)}">${esc(g)}</button>`).join("");
+
+  function syncFormTag2Options() {
+    const values = ["", ...optWithDataOrdered("tag2")];
+    values.forEach(v => {
+      if (![...edTag2Sel.options].some(o => o.value === v)) {
+        const o = document.createElement("option");
+        o.value = v; o.textContent = v || "（空）";
+        edTag2Sel.appendChild(o);
+      }
+    });
+    edTag2Panel.dataset.empty = "（空）";
+    edTag2Panel.innerHTML = cselPanelHtml(values, "二级标签", true, "（空）");
+    bindCselSearch(edTag2Panel, true);
   }
-  function fillTag2Select(currentVal, q, seg) {
-    const sel = $("#ed_tag2");
-    const k = String(q || "").trim();
-    const s = seg == null ? formTag2Seg : seg;
-    let list = optList("tag2");
-    if (s) list = list.filter(v => tag2GroupOf(v) === s);
-    if (k) {
-      list = list.map(v => ({ v, m: fuzzyMatch(v, k) })).filter(x => x.m)
-        .sort((a, b) => b.m.score - a.m.score).map(x => x.v);
+  function syncFormTag2Sel() {
+    const v = edTag2Sel.value || "";
+    edTag2V.textContent = v || "（空）";
+    edTag2Panel.querySelectorAll(".csel-opt").forEach(o => {
+      const on = o.dataset.v === v;
+      o.classList.toggle("sel", on);
+      o.setAttribute("aria-selected", String(on));
+    });
+  }
+  function openFormTag2() {
+    syncFormTag2Options();
+    const v = edTag2Sel.value || "";
+    const t1 = $("#ed_tag1").value;
+    const seg = TAG2_GROUP_NAMES.includes(t1) ? t1
+      : (TAG2_GROUP_NAMES.includes(tag2GroupOf(v)) ? tag2GroupOf(v) : "");
+    formTag2Seg = seg;
+    edTag2Panel._setSeg(seg);
+    syncFormTag2Sel();
+    edTag2Wrap.classList.add("open");
+    edTag2Btn.setAttribute("aria-expanded", "true");
+    const inp = edTag2Panel.querySelector(".csel-search");
+    if (inp) setTimeout(() => inp.focus(), 40);
+  }
+  function closeFormTag2() {
+    edTag2Wrap.classList.remove("open");
+    edTag2Btn.setAttribute("aria-expanded", "false");
+  }
+  function chooseFormTag2(opt) {
+    const v = opt.dataset.v || "";
+    edTag2Sel.value = v;
+    if (v) {
+      const g = tag2GroupOf(v);
+      if (TAG2_GROUP_NAMES.includes(g) && $("#ed_tag1").value !== g) $("#ed_tag1").value = g;
     }
-    if (currentVal && !list.includes(currentVal)) list = [currentVal, ...list];
-    sel.innerHTML = `<option value="">（空）</option>` + list.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join("");
-    sel.value = currentVal || "";
+    syncFormTag2Sel();
+    closeFormTag2();
+    edTag2Btn.focus();
   }
+  edTag2Btn.addEventListener("click", e => {
+    e.stopPropagation();
+    edTag2Wrap.classList.contains("open") ? closeFormTag2() : openFormTag2();
+  });
+  edTag2Panel.addEventListener("click", e => {
+    const o = e.target.closest(".csel-opt");
+    if (o) chooseFormTag2(o);
+  });
+  edTag2Panel.addEventListener("keydown", e => {
+    const opts = [...edTag2Panel.querySelectorAll(".csel-opt:not([hidden])")];
+    let cur = opts.findIndex(o => o.classList.contains("sel"));
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      cur = e.key === "ArrowDown" ? Math.min(cur + 1, opts.length - 1) : Math.max(cur - 1, 0);
+      opts[cur] && opts[cur].focus();
+    } else if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      chooseFormTag2(opts[Math.max(cur, 0)]);
+    } else if (e.key === "Escape") { closeFormTag2(); edTag2Btn.focus(); }
+  });
+  document.addEventListener("click", e => { if (!edTag2Wrap.contains(e.target)) closeFormTag2(); });
+  $("#ed_tag1").addEventListener("change", e => {
+    const g = TAG2_GROUP_NAMES.includes(e.target.value) ? e.target.value : "";
+    const cur = edTag2Sel.value;
+    if (cur && g && tag2GroupOf(cur) !== g) {
+      edTag2Sel.value = "";
+      syncFormTag2Sel();
+      showToast("已同步一级分类，请重新选择二级标签");
+    }
+    if (edTag2Wrap.classList.contains("open")) {
+      formTag2Seg = g;
+      edTag2Panel.querySelector(".csel-search").value = "";
+      edTag2Panel._setSeg(g);
+      syncFormTag2Sel();
+    }
+  });
+
   // 依据清单渲染弹窗内的制作组 chip 与标签下拉
   function renderFormOptions(teamVal, tag1Val, tag2Val) {
     const picked = new Set(splitTeam(teamVal));
     $("#ed_team_chips").innerHTML = optList("team").map(v =>
       `<button type="button" class="opt-chip ${picked.has(v) ? "on" : ""}" data-team="${esc(v)}" aria-pressed="${picked.has(v)}">${esc(v)}</button>`
     ).join("") + `<button type="button" class="opt-chip opt-chip-add" data-open-add="team" title="新增制作组成员">＋ 新增</button>`;
-    [["ed_tag1", "tag1", tag1Val], ["ed_tag2", "tag2", tag2Val]].forEach(([dom, key, val]) => {
-      if (val && !optList(key).includes(val)) addOption(key, val); // 历史值自动纳入清单
-      if (key === "tag2") {
-        $("#ed_tag2_q").hidden = optList("tag2").length <= 20;
-        $("#ed_tag2_q").value = "";
-        const initSeg = TAG2_GROUP_NAMES.includes(tag1Val) ? tag1Val
-          : (TAG2_GROUP_NAMES.includes(tag2GroupOf(val)) ? tag2GroupOf(val) : "");
-        renderFormTag2Segs(initSeg);
-        fillTag2Select(val, "", initSeg);
-      } else {
-        const list = optList(key);
-        $("#" + dom).innerHTML = `<option value="">（空）</option>` + list.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join("");
-        $("#" + dom).value = val || "";
-      }
-    });
+    if (tag2Val && !optList("tag2").includes(tag2Val)) addOption("tag2", tag2Val); // 历史值自动纳入清单
+    const list = optList("tag1");
+    $("#ed_tag1").innerHTML = `<option value="">（空）</option>` + list.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join("");
+    $("#ed_tag1").value = tag1Val || "";
+    syncFormTag2Options();
+    edTag2Sel.value = tag2Val || "";
+    syncFormTag2Sel();
   }
   function formTeam() {
     const picked = new Set($$("#ed_team_chips .opt-chip.on").map(b => b.dataset.team));
@@ -658,13 +741,20 @@
     const inp = box.querySelector("input");
     const v = addOption(key, inp.value);
     if (!v) { showToast("请输入有效的选项名称", "err"); inp.focus(); return; }
+    if (key === "tag2" && formTag2Seg && TAG2_GROUPS[formTag2Seg]) {
+      // 临时新增的二级标签归入当前分段，避免出现后找不到或选不中
+      if (!TAG2_GROUPS[formTag2Seg].includes(v)) TAG2_GROUPS[formTag2Seg].push(v);
+      TAG2_OWNER.set(v, formTag2Seg);
+      ADDED._tag2Group = ADDED._tag2Group || {};
+      ADDED._tag2Group[v] = formTag2Seg;
+      try { localStorage.setItem(OPT_KEY, JSON.stringify(ADDED)); } catch (e) {}
+    }
     box.hidden = true;
-    renderFormOptions(formTeam(), $("#ed_tag1").value, $("#ed_tag2").value);
+    const nextTag2 = key === "tag2" ? v : $("#ed_tag2").value;
+    renderFormOptions(formTeam(), $("#ed_tag1").value, nextTag2);
     if (key === "team") {
       const chip = $$("#ed_team_chips .opt-chip").find(c => c.dataset.team === v);
       if (chip) { chip.classList.add("on"); chip.setAttribute("aria-pressed", "true"); }
-    } else {
-      $("#ed_" + key).value = v;
     }
     buildFilters(); // 同步筛选下拉
     showToast("已新增选项「" + v + "」");
@@ -731,22 +821,6 @@
     if (e.key === "Enter") { e.preventDefault(); commitAdd(inp.closest(".opt-inline").querySelector("[data-add]").dataset.add); }
     else if (e.key === "Escape") { inp.closest(".opt-inline").hidden = true; }
   }));
-  $("#ed_tag2_q").addEventListener("input", e => fillTag2Select($("#ed_tag2").value, e.target.value.trim()));
-  $("#ed_tag2_segs").addEventListener("click", e => {
-    const b = e.target.closest(".seg-tab");
-    if (!b) return;
-    formTag2Seg = b.dataset.seg;
-    $$("#ed_tag2_segs .seg-tab").forEach(x => x.classList.toggle("on", x === b));
-    fillTag2Select($("#ed_tag2").value, $("#ed_tag2_q").value.trim());
-  });
-  $("#ed_tag1").addEventListener("change", e => {
-    const g = TAG2_GROUP_NAMES.includes(e.target.value) ? e.target.value : "";
-    formTag2Seg = g;
-    $$("#ed_tag2_segs .seg-tab").forEach(x => x.classList.toggle("on", x.dataset.seg === g));
-    $("#ed_tag2_q").value = "";
-    fillTag2Select($("#ed_tag2").value, "");
-  });
-
   // 表格内的编辑 / 删除按钮（事件委托）
   $("#libTbl").addEventListener("click", async e => {
     const btn = e.target.closest(".row-act");
@@ -820,7 +894,8 @@
       values.forEach(v => { if (![...sel.options].some(o => o.value === v)) { const o = document.createElement("option"); o.value = v; o.textContent = v || "全部"; sel.appendChild(o); } });
       const panel = wrap.querySelector(".csel-panel");
       const vEl = wrap.querySelector(".csel-v");
-      panel.innerHTML = cselPanelHtml(values, wrap.dataset.label || "选项", grouped);
+      panel.dataset.empty = wrap.dataset.empty || "全部";
+      panel.innerHTML = cselPanelHtml(values, wrap.dataset.label || "选项", grouped, panel.dataset.empty);
       bindCselSearch(panel, grouped);
       if (sel.value && !values.includes(sel.value)) { sel.value = ""; vEl.textContent = "全部"; }
     });

@@ -10,6 +10,14 @@
   const D = window.DASH, M = D.meta;
 
   /* ---------- 固定选项清单：assets/options.js + 本机临时新增 ---------- */
+  /* ---------- 未提交草稿：按剧目存本机，中途退出自动保留 ---------- */
+  const DRAFT_KEY = "drama_lib_drafts_v1";
+  let DRAFTS = {};
+  try { DRAFTS = JSON.parse(localStorage.getItem(DRAFT_KEY) || "{}") || {}; } catch (e) { DRAFTS = {}; }
+  const persistDrafts = () => { try { localStorage.setItem(DRAFT_KEY, JSON.stringify(DRAFTS)); } catch (e) {} };
+  const draftKey = id => id != null ? "id:" + id : "new";
+  const hasDraft = id => !!DRAFTS[draftKey(id)];
+
   const OPT_KEY = "drama_lib_options_v1";
   const BASE_OPT = window.DRAMA_OPTIONS || { team: [], vendor: [], tag1: [], tag2: [] };
   let ADDED = {};
@@ -283,7 +291,7 @@
   function rowHtml(x, i) {
     const canEdit = !!x.id; // 云端记录才有 id
     const cells = [
-      `<span class="name-cell"><b>${esc(x.alias)}</b>${detailLink(x.detail)}${canEdit ? editBtn(x.id, x.alias) : ""}</span>`,
+      `<span class="name-cell"><b>${esc(x.alias)}</b>${hasDraft(x.id) ? `<span class="draft-mark" title="有未保存的草稿">草稿</span>` : ""}${detailLink(x.detail)}${canEdit ? editBtn(x.id, x.alias) : ""}</span>`,
       x.launch ? `<span class="mono">${esc(x.launch)}</span>` : `<span class="tbd-date">上线时间待定</span>`,
       valOrPH(x.pay_mode), valOrPH(x.eps), valOrPH(x.dur), valOrPH(x.paywall),
       teamCell(x), valOrPH(x.work_days),
@@ -808,6 +816,7 @@
       o.selected = !o.selected;
       syncSel();
       cfg.onToggle?.(v, o.selected);
+      scheduleDraftSave();
     }
     if (pickedEl) pickedEl.addEventListener("click", e => {
       const b = e.target.closest("[data-remove]");
@@ -816,6 +825,7 @@
       setSelected(b.dataset.remove, false);
       syncSel();
       cfg.onToggle?.(b.dataset.remove, false);
+      scheduleDraftSave();
     });
     btn.addEventListener("click", e => {
       e.stopPropagation();
@@ -943,6 +953,7 @@
     showToast(key === "vendor" ? `已新增承制方「${v}」· 归属${owner}` : "已新增选项「" + v + "」");
     const inp = pickers[key].panel.querySelector(".csel-search");
     if (inp) inp.focus();
+    scheduleDraftSave();
   }
 
   // 上线日期：「待上线」即 launch 留空，与表格「上线时间待定」一致
@@ -972,19 +983,112 @@
     $("#ed_delete").style.display = x.id ? "" : "none";
     $("#ed_alias").readOnly = !!x.id; // 剧名是业务键，编辑时不可改
   }
+  /* ---------- 草稿：按剧目存本机，中途退出自动保留，重新打开自动恢复 ---------- */
+  const draftBar = $("#edDraftBar");
+  let draftBase = null;      // 打开弹窗时的原始（云端/本地）数据
+  let draftTimer = null;
+  let draftLoading = false;  // 回填表单期间不触发保存
+
+  function collectForm() {
+    const payload = {};
+    FIELDS.forEach(([dom, key]) => {
+      const el = $("#" + dom);
+      const v = (key === "vendor" || key === "tag1" || key === "tag2")
+        ? [...el.selectedOptions].map(o => o.value).filter(Boolean).join(",")
+        : el.value.trim();
+      payload[key] = (key === "alias") ? v : (v === "" ? null : v);
+    });
+    payload.team = formTeam() || null;
+    return payload;
+  }
+  function baselineOf(x) {
+    const o = {};
+    FIELDS.forEach(([, k]) => { o[k] = x[k] == null ? "" : String(x[k]); });
+    o.team = x.team == null ? "" : String(x.team);
+    return o;
+  }
+  // 多值字段按集合比较，避免下拉按清单重排顺序后误判为「有改动」
+  const MULTI_KEYS = new Set(["team", "vendor", "tag1", "tag2"]);
+  function samePayload(a, b) {
+    return FIELDS.every(([, k]) => {
+      const av = a[k] || "", bv = b[k] || "";
+      if (MULTI_KEYS.has(k)) return splitMulti(av).sort().join("|") === splitMulti(bv).sort().join("|");
+      return av === bv;
+    }) && splitMulti(a.team || "").sort().join("|") === splitMulti(b.team || "").sort().join("|");
+  }
+  function clearDraft(id) {
+    const key = draftKey(id);
+    if (!DRAFTS[key]) return;
+    delete DRAFTS[key];
+    persistDrafts();
+    render();
+  }
+  function saveDraftNow() {
+    if (draftLoading || !mask.classList.contains("open") || !draftBase) return false;
+    const cur = collectForm();
+    const key = draftKey(editingId);
+    if (samePayload(cur, draftBase)) {
+      if (DRAFTS[key]) { delete DRAFTS[key]; persistDrafts(); render(); }
+      return false;
+    }
+    const prev = DRAFTS[key];
+    if (prev && prev.data && samePayload(prev.data, cur)) return true;
+    DRAFTS[key] = { data: cur, savedAt: Date.now() };
+    persistDrafts();
+    render();
+    return true;
+  }
+  function scheduleDraftSave() {
+    if (draftLoading) return;
+    clearTimeout(draftTimer);
+    draftTimer = setTimeout(saveDraftNow, 350);
+  }
+  function showDraftBar(savedAt) {
+    const d = new Date(savedAt || Date.now());
+    const hhmm = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+    $("#edDraftMsg").textContent = `已恢复 ${hhmm} 未完成的草稿`;
+    draftBar.hidden = false;
+  }
+
   function openForm(x) {
     editingId = x.id || null;
+    draftBase = baselineOf(x);
+    draftLoading = true;
     fillForm(x);
+    draftLoading = false;
+    draftBar.hidden = true;
+    const d = DRAFTS[draftKey(editingId)];
+    if (d && d.data && !samePayload(d.data, draftBase)) {
+      draftLoading = true;
+      fillForm({ ...d.data, id: editingId });
+      draftLoading = false;
+      showDraftBar(d.savedAt);
+    } else if (d) {
+      clearDraft(editingId);
+    }
     mask.classList.add("open");
     mask.setAttribute("aria-hidden", "false");
     document.body.classList.add("modal-open");
     setTimeout(() => $("#ed_alias").focus(), 120);
   }
-  function closeForm() {
+  function closeForm(opts) {
+    const saved = opts?.saveDraft === false ? false : saveDraftNow();
+    clearTimeout(draftTimer);
+    draftBar.hidden = true;
     mask.classList.remove("open");
     mask.setAttribute("aria-hidden", "true");
     document.body.classList.remove("modal-open");
+    if (saved) showToast("已保存草稿，下次打开自动恢复");
   }
+  $("#edDraftDrop").addEventListener("click", () => {
+    clearDraft(editingId);
+    const row = editingId ? LIB.find(r => String(r.id) === String(editingId)) : {};
+    draftLoading = true;
+    fillForm(row || {});
+    draftLoading = false;
+    draftBar.hidden = true;
+    showToast("已放弃草稿，恢复为云端内容");
+  });
   function showToast(msg, kind) {
     let t = $("#toast");
     if (!t) { t = document.createElement("div"); t.id = "toast"; document.body.appendChild(t); }
@@ -995,10 +1099,14 @@
   }
 
   $("#f_add").addEventListener("click", () => openForm({}));
-  $("#editClose").addEventListener("click", closeForm);
-  $("#ed_cancel").addEventListener("click", closeForm);
+  $("#editClose").addEventListener("click", () => closeForm());
+  $("#ed_cancel").addEventListener("click", () => closeForm());
   mask.addEventListener("click", e => { if (e.target === mask) closeForm(); });
   document.addEventListener("keydown", e => { if (e.key === "Escape" && mask.classList.contains("open")) closeForm(); });
+  $("#editForm").addEventListener("input", scheduleDraftSave);
+  $("#editForm").addEventListener("change", scheduleDraftSave);
+  $("#ed_team_chips").addEventListener("click", scheduleDraftSave);
+  window.addEventListener("pagehide", () => { clearTimeout(draftTimer); saveDraftNow(); });
 
   // 选项选择器事件
   $("#ed_team_chips").addEventListener("click", e => {
@@ -1026,7 +1134,7 @@
       try {
         const { error } = await cloud.database.from("dramas").delete().eq("id", id);
         if (error) throw error;
-        showToast("已删除"); closeForm(); await loadFromCloud();
+        showToast("已删除"); clearDraft(id); closeForm({ saveDraft: false }); await loadFromCloud();
       } catch (err) { showToast("删除失败：" + (err.message || "请重试"), "err"); }
     }
   });
@@ -1034,15 +1142,7 @@
   $("#editForm").addEventListener("submit", async e => {
     e.preventDefault();
     if (!cloud) { showToast("离线模式无法保存，请在已发布页面填写", "err"); return; }
-    const payload = {};
-    FIELDS.forEach(([dom, key]) => {
-      const el = $("#" + dom);
-      const v = (key === "vendor" || key === "tag1" || key === "tag2")
-        ? [...el.selectedOptions].map(o => o.value).filter(Boolean).join(",")
-        : el.value.trim();
-      payload[key] = (key === "alias") ? v : (v === "" ? null : v);
-    });
-    payload.team = formTeam() || null;
+    const payload = collectForm();
     if (!payload.alias) { showToast("剧名不能为空", "err"); return; }
     const btn = $("#ed_save");
     btn.disabled = true; btn.textContent = "保存中…";
@@ -1056,7 +1156,8 @@
         if (error) throw error;
       }
       showToast(editingId ? "已保存到云端" : "已新增到云端");
-      closeForm();
+      clearDraft(editingId);
+      closeForm({ saveDraft: false });
       await loadFromCloud();
     } catch (err) {
       showToast("保存失败：" + (err.message || "请重试"), "err");
@@ -1074,7 +1175,7 @@
     try {
       const { error } = await cloud.database.from("dramas").delete().eq("id", editingId);
       if (error) throw error;
-      showToast("已删除"); closeForm(); await loadFromCloud();
+      showToast("已删除"); clearDraft(editingId); closeForm({ saveDraft: false }); await loadFromCloud();
     } catch (err) { showToast("删除失败：" + (err.message || "请重试"), "err"); }
   });
 

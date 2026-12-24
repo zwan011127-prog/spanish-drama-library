@@ -328,6 +328,7 @@ tr.tbd-band .grp-bar{position:sticky;left:0}
 /* 行内操作 */
 .name-cell{display:flex;align-items:center;gap:9px}
 .name-cell b{font-size:14px;font-weight:650;color:var(--ink)}
+.draft-mark{display:inline-flex;align-items:center;padding:1px 6px;border-radius:3px;font-size:10.5px;line-height:1.5;font-weight:600;color:var(--gold-dk);background:var(--amber-bg);border:1px solid rgba(140,109,38,.3);letter-spacing:.2px;white-space:nowrap}
 .row-acts{display:inline-flex;gap:4px;opacity:0;transition:opacity .16s var(--ease)}
 tr:hover .row-acts,.row-acts:focus-within{opacity:1}
 .row-act{width:24px;height:24px;border:1px solid var(--line);background:var(--card);border-radius:3px;color:var(--muted);cursor:pointer;display:grid;place-items:center;transition:background .14s,color .14s,border-color .14s,transform .09s}
@@ -366,6 +367,12 @@ body.modal-open{overflow:hidden}
 .modal-head{display:flex;justify-content:space-between;align-items:flex-start;padding:18px 22px 14px;border-bottom:1px solid var(--line2);background:linear-gradient(180deg,#FCFDFE,var(--card))}
 .modal-eyebrow{font-family:var(--mono);font-size:10px;letter-spacing:1.8px;color:var(--gold-dk);margin-bottom:6px}
 .modal-head h2{margin:0;font-family:var(--serif);font-size:22px;letter-spacing:.9px;color:var(--ink);font-weight:600}
+.draft-bar{display:flex;align-items:center;gap:10px;padding:9px 22px;background:linear-gradient(90deg,rgba(218,187,93,.17),rgba(218,187,93,.05));border-bottom:1px solid rgba(140,109,38,.22);color:var(--gold-dk);font-size:12.5px}
+.draft-bar[hidden]{display:none}
+.draft-bar .draft-ico{width:14px;height:14px;flex:none}
+.draft-bar span{flex:1}
+.draft-drop{border:1px solid rgba(140,109,38,.34);background:rgba(255,255,255,.72);color:var(--gold-dk);border-radius:4px;padding:3px 10px;font-size:11.5px;cursor:pointer;font-family:inherit;transition:background .14s,border-color .14s}
+.draft-drop:hover{background:#fff;border-color:var(--gold-dk)}
 .modal-x{width:30px;height:30px;display:grid;place-items:center}
 .modal-x .icon{width:16px;height:16px}
 .modal-body{padding:16px 22px}

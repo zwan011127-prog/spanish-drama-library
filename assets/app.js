@@ -11,13 +11,24 @@
 
   /* ---------- 固定选项清单：assets/options.js + 本机临时新增 ---------- */
   const OPT_KEY = "drama_lib_options_v1";
-  const BASE_OPT = window.DRAMA_OPTIONS || { team: [], tag1: [], tag2: [] };
+  const BASE_OPT = window.DRAMA_OPTIONS || { team: [], vendor: [], tag1: [], tag2: [] };
   let ADDED = {};
   try { ADDED = JSON.parse(localStorage.getItem(OPT_KEY) || "{}") || {}; } catch (e) { ADDED = {}; }
   const splitTeam = s => String(s || "").split(/[.,，、]/).map(x => x.trim()).filter(Boolean);
-  // 多值字段（team / tag1 / tag2）统一以英文逗号分隔存储，单值历史数据天然兼容
+  // 多值字段（team / vendor / tag1 / tag2）统一以英文逗号分隔存储，单值历史数据天然兼容
   const splitMulti = s => String(s || "").split(/[,，、]/).map(x => x.trim()).filter(Boolean);
   const distinctOf = (x, key) => key === "team" ? splitTeam(x.team) : splitMulti(x[key]);
+  // 承制方按归属分组，独立于 tag 清单
+  const VENDOR_GROUPS = window.DRAMA_VENDOR_GROUPS || {};
+  const VENDOR_GROUP_NAMES = Object.keys(VENDOR_GROUPS);
+  const VENDOR_OWNER = new Map();
+  VENDOR_GROUP_NAMES.forEach(g => (VENDOR_GROUPS[g] || []).forEach(v => { if (!VENDOR_OWNER.has(v)) VENDOR_OWNER.set(v, g); }));
+  Object.entries(ADDED._vendorGroup || {}).forEach(([v, g]) => {
+    if (!VENDOR_GROUPS[g]) return;
+    if (!VENDOR_GROUPS[g].includes(v)) VENDOR_GROUPS[g].push(v);
+    if (!VENDOR_OWNER.has(v)) VENDOR_OWNER.set(v, g);
+  });
+  const vendorGroupOf = v => VENDOR_OWNER.get(v) || "其他";
   const optList = key => {
     const set = new Set();
     [...(BASE_OPT[key] || []), ...(ADDED[key] || [])].forEach(v => { if (v) set.add(String(v).trim()); });
@@ -40,11 +51,12 @@
   };
   // 二级标签严格按分组顺序排列（含临时新增词的归属），并补入历史数据里的额外值
   const optWithDataOrdered = key => {
-    if (key === "tag2") {
-      const list = TAG2_GROUP_NAMES.flatMap(g => TAG2_GROUPS[g] || []);
+    const groups = key === "tag2" ? TAG2_GROUPS : key === "vendor" ? VENDOR_GROUPS : null;
+    if (groups) {
+      const list = Object.keys(groups).flatMap(g => groups[g] || []);
       const set = new Set(list);
-      LIB.forEach(x => splitMulti(x.tag2).forEach(v => { if (v && !set.has(v)) { set.add(v); list.push(v); } }));
-      (ADDED.tag2 || []).forEach(v => { if (v && !set.has(v)) { set.add(v); list.push(v); } });
+      LIB.forEach(x => splitMulti(x[key]).forEach(v => { if (v && !set.has(v)) { set.add(v); list.push(v); } }));
+      (ADDED[key] || []).forEach(v => { if (v && !set.has(v)) { set.add(v); list.push(v); } });
       return list;
     }
     const list = optList(key);
@@ -52,6 +64,9 @@
     LIB.forEach(x => splitMulti(x[key]).forEach(v => { if (v && !set.has(v)) { set.add(v); list.push(v); } }));
     return list;
   };
+  const groupNamesOf = key => key === "tag2" ? TAG2_GROUP_NAMES : key === "vendor" ? VENDOR_GROUP_NAMES : [];
+  const groupOf = (key, v) => key === "tag2" ? tag2GroupOf(v) : vendorGroupOf(v);
+  const groupSizeOf = (key, g) => ((key === "tag2" ? TAG2_GROUPS : VENDOR_GROUPS)[g] || []).length;
 
   /* ---------- 二级标签分组 + 模糊检索（子串 / 字序 / 一字容错） ---------- */
   const TAG2_GROUPS = window.DRAMA_TAG2_GROUPS || {};
@@ -147,15 +162,31 @@
     }
   } catch (e) { cloud = null; }
 
+  // 兼容历史格式：team 曾写作「外部—启禾」，自动拆为归属 team + 承制方 vendor
+  const splitLegacyTeam = (team, vendor) => {
+    const owners = [], vendors = splitMulti(vendor);
+    splitTeam(team).forEach(p => {
+      const m = p.match(/^(内部|外部)\s*[-—–－:：]\s*(.+)$/);
+      if (m) {
+        if (!owners.includes(m[1])) owners.push(m[1]);
+        if (!vendors.includes(m[2].trim())) vendors.push(m[2].trim());
+      } else if (!owners.includes(p)) owners.push(p);
+    });
+    return { team: owners.join(","), vendor: vendors.join(",") };
+  };
+
   // 云端字段 → 前端行对象（占位字段保留空串，由单元格渲染成「待接入」）
   // 同时兼容本地 data.js 的字段名（paywall/workDays 等）
-  const mapRow = r => ({
-    id: r.id, alias: r.alias, launch: r.launch || "", ip: r.ip || (r.alias ? `《${r.alias}》` : ""),
-    pay_mode: r.pay_mode || "", eps: r.eps || "", dur: r.dur || "", paywall: r.paywall || "",
-    team: r.team || "", work_days: r.work_days || r.workDays || "", g7: r.g7 || "", g30: r.g30 || "",
-    change_val: r.change_val || "", detail: r.detail || "",
-    channel: r.channel || "", tag1: r.tag1 || "", tag2: r.tag2 || ""
-  });
+  const mapRow = r => {
+    const t = splitLegacyTeam(r.team, r.vendor);
+    return {
+      id: r.id, alias: r.alias, launch: r.launch || "", ip: r.ip || (r.alias ? `《${r.alias}》` : ""),
+      pay_mode: r.pay_mode || "", eps: r.eps || "", dur: r.dur || "", paywall: r.paywall || "",
+      team: t.team, vendor: t.vendor, work_days: r.work_days || r.workDays || "", g7: r.g7 || "", g30: r.g30 || "",
+      change_val: r.change_val || "", detail: r.detail || "",
+      channel: r.channel || "", tag1: r.tag1 || "", tag2: r.tag2 || ""
+    };
+  };
 
   // 数据源：本地 data.js 作离线兜底，云端可用时覆盖
   let LIB = D.lib.map(mapRow);
@@ -170,6 +201,7 @@
       if (p.from) rows = rows.filter(x => x.launch && x.launch >= p.from);
       if (p.to) rows = rows.filter(x => x.launch && x.launch <= p.to);
       if (p.team) rows = rows.filter(x => splitTeam(x.team).includes(p.team));
+      if (p.vendor) rows = rows.filter(x => splitMulti(x.vendor).includes(p.vendor));
       if (p.channel) rows = rows.filter(x => x.channel === p.channel);
       if (p.tag1) rows = rows.filter(x => splitMulti(x.tag1).includes(p.tag1));
       if (p.tag2) rows = rows.filter(x => splitMulti(x.tag2).includes(p.tag2));
@@ -224,6 +256,15 @@
   };
 
   const valOrPH = v => v ? esc(v) : PH;
+  // 制作组列：归属是简洁胶囊，承制方是次级明细，不铺成 tag 墙
+  const teamCell = x => {
+    const owners = splitMulti(x.team), vendors = splitMulti(x.vendor);
+    if (!owners.length && !vendors.length) return PH;
+    return `<span class="team-cell">` +
+      owners.map(o => `<span class="team-badge ${o === "内部" ? "in" : "out"}">${esc(o)}</span>`).join("") +
+      (vendors.length ? `<span class="vendor-list">${vendors.map(v => `<span class="vendor-name">${esc(v)}</span>`).join("")}</span>` : "") +
+      `</span>`;
+  };
   const gradeCell = g => {
     if (!g) return PH;
     const s = String(g).trim();
@@ -245,7 +286,7 @@
       `<span class="name-cell"><b>${esc(x.alias)}</b>${detailLink(x.detail)}${canEdit ? editBtn(x.id, x.alias) : ""}</span>`,
       x.launch ? `<span class="mono">${esc(x.launch)}</span>` : `<span class="tbd-date">上线时间待定</span>`,
       valOrPH(x.pay_mode), valOrPH(x.eps), valOrPH(x.dur), valOrPH(x.paywall),
-      valOrPH(x.team), valOrPH(x.work_days),
+      teamCell(x), valOrPH(x.work_days),
       gradeCell(x.g7), gradeCell(x.g30), changeCell(x),
       tagCell(x.channel), tagCell(x.tag1), tagCell(x.tag2),
       (() => { const st = launchState(x); return `<span class="prog ${st[1]}">${st[0]}</span>`; })()
@@ -254,7 +295,7 @@
   }
 
   /* ---------- 筛选状态 ---------- */
-  const F = { kw: "", months: new Set(), from: "", to: "", team: "", channel: "", tag1: "", tag2: "", g7: false, g30: false, detail: false, dir: "" };
+  const F = { kw: "", months: new Set(), from: "", to: "", team: "", vendor: "", channel: "", tag1: "", tag2: "", g7: false, g30: false, detail: false, dir: "" };
 
   /* ---------- 自定义下拉：把点号路径渲染成层级面包屑 ---------- */
   const crumbHtml = v => {
@@ -267,13 +308,16 @@
   function cselPanelHtml(values, label, grouped, emptyLabel, forceSearch, multi) {
     const empty = emptyLabel || "全部";
     const withSearch = forceSearch || values.length > 20;
+    const ph = grouped === "tag2" ? "模糊搜索二级标签，如 闪婚 / 契婚"
+      : grouped === "vendor" ? "模糊搜索承制方，如 启禾 / 徐"
+      : "搜索" + label + "，输入可新增…";
     const search = withSearch
-      ? `<input class="csel-search" type="search" placeholder="${grouped ? "模糊搜索二级标签，如 闪婚 / 契婚" : "搜索" + label + "，输入可新增…"}" aria-label="搜索${label}">`
+      ? `<input class="csel-search" type="search" placeholder="${ph}" aria-label="搜索${label}">`
       : "";
     const segs = grouped
-      ? `<div class="seg-tabs csel-segs" role="group" aria-label="按一级分类浏览二级标签">` +
+      ? `<div class="seg-tabs csel-segs" role="group" aria-label="按分组浏览${label}">` +
         `<button type="button" class="seg-tab on" data-seg="">全部</button>` +
-        TAG2_GROUP_NAMES.map(g => `<button type="button" class="seg-tab" data-seg="${esc(g)}">${esc(g)}</button>`).join("") +
+        groupNamesOf(grouped).map(g => `<button type="button" class="seg-tab" data-seg="${esc(g)}">${esc(g)}</button>`).join("") +
         `</div>`
       : "";
     const hint = withSearch ? `<div class="csel-hint" aria-live="polite"></div>` : "";
@@ -291,7 +335,8 @@
     const segs = panel.querySelector(".csel-segs");
     const hint = panel.querySelector(".csel-hint");
     const emptyLabel = panel.dataset.empty || "全部";
-    const optKey = panel.dataset.key || "tag2";
+    const optKey = panel.dataset.key || grouped || "tag2";
+    const gNames = grouped ? groupNamesOf(grouped) : [];
     let seg = "";
     const syncSegs = () => segs && segs.querySelectorAll(".seg-tab").forEach(b => b.classList.toggle("on", b.dataset.seg === seg));
     const apply = () => {
@@ -303,7 +348,7 @@
         o.querySelector(".csel-lab").innerHTML = o.dataset.v === "" ? emptyLabel : fuzzyHi(o.dataset.v, q);
       });
       let result = opts.filter(o => o.dataset.v !== "");
-      if (grouped && seg) result = result.filter(o => tag2GroupOf(o.dataset.v) === seg);
+      if (grouped && seg) result = result.filter(o => groupOf(grouped, o.dataset.v) === seg);
       if (q) {
         result = result.map(o => ({ o, m: fuzzyMatch(o.dataset.v, q) })).filter(x => x.m)
           .sort((a, b) => b.m.score - a.m.score || a.o.dataset.i - b.o.dataset.i).map(x => x.o);
@@ -315,11 +360,11 @@
       let lastG = null;
       result.forEach(o => {
         if (withGroup) {
-          const g = tag2GroupOf(o.dataset.v);
+          const g = groupOf(grouped, o.dataset.v);
           if (g !== lastG) {
             const h = document.createElement("div");
             h.className = "csel-group";
-            h.textContent = g + (TAG2_GROUPS[g] ? ` · ${TAG2_GROUPS[g].length}` : "");
+            h.textContent = g + (groupSizeOf(grouped, g) ? ` · ${groupSizeOf(grouped, g)}` : "");
             frag.appendChild(h);
             lastG = g;
           }
@@ -339,7 +384,7 @@
         addBtn.dataset.new = q;
         addBtn.textContent = `＋ 新增「${q}」`;
         addBtn.hidden = false;
-      } else if (addBtn) addBtn.hidden = true;
+      } else if (addBtn) addBtn.remove();
       return result;
     };
     inp.addEventListener("input", () => { seg = ""; syncSegs(); apply(); });
@@ -363,7 +408,7 @@
       else if (visible.length === 1) panel._onEnterOpt?.(visible[0]);
       else if (addBtn && !addBtn.hidden) addBtn.click();
     });
-    panel._setSeg = s => { seg = TAG2_GROUP_NAMES.includes(s) ? s : ""; syncSegs(); apply(); };
+    panel._setSeg = s => { seg = gNames.includes(s) ? s : ""; syncSegs(); apply(); };
     panel._resetSearch = () => { inp.value = ""; seg = ""; syncSegs(); apply(); };
     panel._apply = apply;
     apply();
@@ -372,10 +417,11 @@
     const wrap = sel.closest(".csel");
     const panel = wrap.querySelector(".csel-panel");
     const key = sel.id.replace("f_", "");
-    const grouped = wrap.dataset.grouped === key;
+    const grouped = wrap.dataset.grouped === key ? key : "";
     const values = ["", ...(grouped ? optWithDataOrdered(key) : optWithData(key))];
     // 同步给隐藏 select 补 option，保证 sel.value = v 能被浏览器接受
     values.forEach(v => { if (![...sel.options].some(o => o.value === v)) { const o = document.createElement("option"); o.value = v; o.textContent = v || "全部"; sel.appendChild(o); } });
+    panel.dataset.key = key;
     panel.dataset.empty = wrap.dataset.empty || "全部";
     panel.innerHTML = cselPanelHtml(values, wrap.dataset.label || "选项", grouped, panel.dataset.empty);
     bindCselSearch(panel, grouped);
@@ -418,7 +464,7 @@
     });
     document.addEventListener("click", e => { if (!wrap.contains(e.target)) close(wrap); });
   }
-  ["f_team", "f_channel", "f_tag1", "f_tag2"].forEach(id => buildCsel($("#" + id)));
+  ["f_team", "f_vendor", "f_channel", "f_tag1", "f_tag2"].forEach(id => buildCsel($("#" + id)));
 
   $("#nowMeta").textContent = M.now;
 
@@ -494,8 +540,38 @@
 
   /* ---------- 事件绑定 ---------- */
   $("#libSearch").addEventListener("input", e => { F.kw = e.target.value.trim(); render(); });
-  [["#f_team", "team"], ["#f_channel", "channel"], ["#f_tag1", "tag1"], ["#f_tag2", "tag2"]].forEach(([sel, key]) => {
-    $(sel).addEventListener("change", e => { F[key] = e.target.value; render(); });
+  // 同步制作组筛选显示，不触发 change 递归
+  function setFilterTeam(v) {
+    F.team = v;
+    const sel = $("#f_team"), wrap = sel.closest(".csel");
+    sel.value = v;
+    wrap.querySelector(".csel-v").textContent = v || "全部";
+    wrap.querySelectorAll(".csel-opt").forEach(o => {
+      const on = o.dataset.v === v;
+      o.classList.toggle("sel", on);
+      o.setAttribute("aria-selected", String(on));
+    });
+    $("#f_vendor").closest(".csel").querySelector(".csel-panel")?._setSeg?.(v);
+  }
+  function clearFilterVendor() {
+    const sel = $("#f_vendor"), wrap = sel.closest(".csel");
+    F.vendor = ""; sel.value = "";
+    wrap.querySelector(".csel-v").textContent = "全部";
+    wrap.querySelectorAll(".csel-opt").forEach((o, i) => { o.classList.toggle("sel", i === 0); o.setAttribute("aria-selected", String(i === 0)); });
+  }
+  [["#f_team", "team"], ["#f_vendor", "vendor"], ["#f_channel", "channel"], ["#f_tag1", "tag1"], ["#f_tag2", "tag2"]].forEach(([sel, key]) => {
+    $(sel).addEventListener("change", e => {
+      F[key] = e.target.value;
+      if (key === "team") {
+        $("#f_vendor").closest(".csel").querySelector(".csel-panel")?._setSeg?.(F.team);
+        if (F.vendor && F.team && vendorGroupOf(F.vendor) !== F.team) clearFilterVendor();
+      }
+      if (key === "vendor" && F.vendor) {
+        const g = vendorGroupOf(F.vendor);
+        if (VENDOR_GROUP_NAMES.includes(g)) setFilterTeam(g);
+      }
+      render();
+    });
   });
   // 重点关注开关：存在即显示，可叠加
   $$(".focus-chip").forEach(b => b.addEventListener("click", () => {
@@ -519,7 +595,7 @@
     render();
   }));
   $("#f_reset").addEventListener("click", () => {
-    F.kw = F.team = F.channel = F.tag1 = F.tag2 = F.dir = "";
+    F.kw = F.team = F.vendor = F.channel = F.tag1 = F.tag2 = F.dir = "";
     F.months.clear();
     F.g7 = F.g30 = F.detail = false;
     $$(".focus-chip").forEach(b => { b.classList.remove("on"); b.setAttribute("aria-pressed", "false"); });
@@ -530,6 +606,7 @@
       w.querySelector("select").value = "";
       w.querySelector(".csel-v").textContent = "全部";
       w.querySelectorAll(".csel-opt").forEach((o, i) => { o.classList.toggle("sel", i === 0); o.setAttribute("aria-selected", String(i === 0)); });
+      w.querySelector(".csel-panel")?._setSeg?.("");
     });
     updateDateText(); drawMonths(); render();
   });
@@ -587,7 +664,7 @@
   /* ---------- 导出 CSV ---------- */
   $("#f_export").addEventListener("click", () => {
     const rows = API.library(F).data;
-    const heads = COLS.map(c => c[0]).concat("详细数据");
+    const heads = COLS.map(c => c[0]).concat("承制方", "详细数据");
     const escCsv = v => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`;
     const lines = [heads.map(escCsv).join(",")];
     rows.forEach(x => {
@@ -595,7 +672,7 @@
       const vals = [
         x.alias, x.launch || "上线时间待定", x.pay_mode || "待接入", x.eps || "待接入", x.dur || "待接入", x.paywall || "待接入",
         x.team || "待接入", x.work_days || "待接入", x.g7 || "待接入", x.g30 || "待接入", dirTxt || x.change_val || "待接入",
-        x.channel, x.tag1, x.tag2, launchState(x)[0], x.detail || ""
+        x.channel, x.tag1, x.tag2, launchState(x)[0], x.vendor || "", x.detail || ""
       ];
       lines.push(vals.map(escCsv).join(","));
     });
@@ -646,7 +723,7 @@
     ["ed_pay_mode", "pay_mode"], ["ed_eps", "eps"], ["ed_dur", "dur"],
     ["ed_paywall", "paywall"], ["ed_work_days", "work_days"], ["ed_g7", "g7"],
     ["ed_g30", "g30"], ["ed_change_val", "change_val"], ["ed_detail", "detail"], ["ed_channel", "channel"],
-    ["ed_tag1", "tag1"], ["ed_tag2", "tag2"]
+    ["ed_vendor", "vendor"], ["ed_tag1", "tag1"], ["ed_tag2", "tag2"]
   ];
   const mask = $("#editMask");
   let editingId = null;
@@ -679,8 +756,8 @@
       panel.dataset.empty = cfg.empty;
       panel.dataset.allowNew = "1";
       panel.dataset.key = key;
-      panel.innerHTML = cselPanelHtml(values, cfg.label, cfg.grouped, cfg.empty, true, true);
-      bindCselSearch(panel, cfg.grouped);
+      panel.innerHTML = cselPanelHtml(values, cfg.label, cfg.grouped || "", cfg.empty, true, true);
+      bindCselSearch(panel, cfg.grouped || "");
       panel._onEnterOpt = toggleChoose;
     }
     function syncSel() {
@@ -703,8 +780,10 @@
     }
     function open(initSeg) {
       syncOptions();
-      const t1 = [...$("#ed_tag1").selectedOptions].map(o => o.value).filter(Boolean);
-      seg = cfg.grouped ? (initSeg != null ? initSeg : (t1.find(v => TAG2_GROUP_NAMES.includes(v)) || "")) : "";
+      if (initSeg != null) seg = initSeg;
+      else if (key === "tag2") seg = [...$("#ed_tag1").selectedOptions].map(o => o.value).find(v => TAG2_GROUP_NAMES.includes(v)) || "";
+      else if (key === "vendor") seg = $$("#ed_team_chips .opt-chip.on").map(b => b.dataset.team).find(v => VENDOR_GROUP_NAMES.includes(v)) || "";
+      else seg = "";
       panel._setSeg(seg);
       syncSel();
       wrap.classList.add("open");
@@ -770,7 +849,7 @@
     }
   });
   pickers.tag2 = createFormPicker("tag2", "#ed_tag2_csel", {
-    label: "二级标签", empty: "（空）", grouped: true,
+    label: "二级标签", empty: "（空）", grouped: "tag2",
     onToggle: (v, on) => {
       if (!on) return;
       const g = tag2GroupOf(v);
@@ -780,20 +859,38 @@
       }
     }
   });
+  function setTeamChip(v, on) {
+    const b = $$("#ed_team_chips .opt-chip").find(x => x.dataset.team === v);
+    if (!b) return;
+    b.classList.toggle("on", !!on);
+    b.setAttribute("aria-pressed", String(!!on));
+  }
+  pickers.vendor = createFormPicker("vendor", "#ed_vendor_csel", {
+    label: "承制方", empty: "（空）", grouped: "vendor",
+    onToggle: (v, on) => {
+      if (!on) return;
+      const g = vendorGroupOf(v);
+      if (VENDOR_GROUP_NAMES.includes(g)) setTeamChip(g, true); // 承制方自动补齐归属，不覆盖其他已选
+    }
+  });
 
-  // 依据清单渲染弹窗内的制作组 chip 与标签选择器
-  function renderFormOptions(teamVal, tag1Val, tag2Val) {
+  // 依据清单渲染弹窗内的制作组 chip、承制方与标签选择器
+  function renderFormOptions(teamVal, vendorVal, tag1Val, tag2Val) {
     const picked = new Set(splitTeam(teamVal));
     $("#ed_team_chips").innerHTML = optList("team").map(v =>
       `<button type="button" class="opt-chip ${picked.has(v) ? "on" : ""}" data-team="${esc(v)}" aria-pressed="${picked.has(v)}">${esc(v)}</button>`
-    ).join("") + `<button type="button" class="opt-chip opt-chip-add" data-open-add="team" title="新增制作组成员">＋ 新增</button>`;
-    const t1 = splitMulti(tag1Val), t2 = splitMulti(tag2Val);
-    t1.forEach(v => addOption("tag1", v)); // 历史值自动纳入清单
+    ).join("");
+    const vn = splitMulti(vendorVal), t1 = splitMulti(tag1Val), t2 = splitMulti(tag2Val);
+    vn.forEach(v => addOption("vendor", v)); // 历史值自动纳入清单
+    t1.forEach(v => addOption("tag1", v));
     t2.forEach(v => addOption("tag2", v));
+    pickers.vendor.syncOptions();
     pickers.tag1.syncOptions();
     pickers.tag2.syncOptions();
+    [...$("#ed_vendor").options].forEach(o => { o.selected = vn.includes(o.value); });
     [...$("#ed_tag1").options].forEach(o => { o.selected = t1.includes(o.value); });
     [...$("#ed_tag2").options].forEach(o => { o.selected = t2.includes(o.value); });
+    pickers.vendor.syncSel();
     pickers.tag1.syncSel();
     pickers.tag2.syncSel();
   }
@@ -805,27 +902,40 @@
     const box = $("#ed_" + key + "_add");
     const v = addOption(key, overrideVal != null ? overrideVal : box?.querySelector("input")?.value);
     if (!v) { showToast("请输入有效的选项名称", "err"); box?.querySelector("input")?.focus(); return; }
-    const seg = pickers.tag2.getSeg();
-    if (key === "tag2" && seg && TAG2_GROUPS[seg]) {
-      // 临时新增的二级标签归入当前分段，避免出现后找不到或选不中
-      if (!TAG2_GROUPS[seg].includes(v)) TAG2_GROUPS[seg].push(v);
-      TAG2_OWNER.set(v, seg);
-      ADDED._tag2Group = ADDED._tag2Group || {};
-      ADDED._tag2Group[v] = seg;
-      try { localStorage.setItem(OPT_KEY, JSON.stringify(ADDED)); } catch (e) {}
+    let seg = pickers[key].getSeg();
+    const groupMap = key === "tag2" ? TAG2_GROUPS : key === "vendor" ? VENDOR_GROUPS : null;
+    const mapKey = key === "tag2" ? "_tag2Group" : key === "vendor" ? "_vendorGroup" : null;
+    let owner = seg;
+    if (groupMap && mapKey) {
+      // 承制方在「全部」分段下新增时，按已选归属推断，缺省归外部，保证一定可筛
+      if (key === "vendor" && !groupMap[owner]) {
+        const onTeam = $$("#ed_team_chips .opt-chip.on").map(b => b.dataset.team);
+        owner = (onTeam.length === 1 && VENDOR_GROUP_NAMES.includes(onTeam[0])) ? onTeam[0] : "外部";
+      }
+      if (groupMap[owner]) {
+        if (!groupMap[owner].includes(v)) groupMap[owner].push(v);
+        if (key === "tag2") TAG2_OWNER.set(v, owner); else VENDOR_OWNER.set(v, owner);
+        ADDED[mapKey] = ADDED[mapKey] || {};
+        ADDED[mapKey][v] = owner;
+        try { localStorage.setItem(OPT_KEY, JSON.stringify(ADDED)); } catch (e) {}
+      }
     }
     if (box) box.hidden = true;
     pickers[key].syncOptions();
     pickers[key].setSelected(v, true); // 新建即选中，可继续多选
     pickers[key].syncSel();
     if (key === "tag2") {
-      const g = TAG2_GROUP_NAMES.includes(seg) ? seg : tag2GroupOf(v);
+      const g = TAG2_GROUP_NAMES.includes(owner) ? owner : tag2GroupOf(v);
       if (TAG2_GROUP_NAMES.includes(g)) { pickers.tag1.setSelected(g, true); pickers.tag1.syncSel(); }
+    } else if (key === "vendor") {
+      const g = VENDOR_GROUP_NAMES.includes(owner) ? owner : vendorGroupOf(v);
+      if (VENDOR_GROUP_NAMES.includes(g)) setTeamChip(g, true);
+      seg = g;
     }
     pickers[key].panel._resetSearch();
-    if (key === "tag2" && seg) pickers.tag2.panel._setSeg(seg);
+    if (seg) pickers[key].panel._setSeg(seg);
     buildFilters(); // 同步筛选下拉
-    showToast("已新增选项「" + v + "」");
+    showToast(key === "vendor" ? `已新增承制方「${v}」· 归属${owner}` : "已新增选项「" + v + "」");
     const inp = pickers[key].panel.querySelector(".csel-search");
     if (inp) inp.focus();
   }
@@ -847,10 +957,9 @@
   $("#ed_launch").addEventListener("change", syncLaunchTbd);
 
   function fillForm(x) {
-    FIELDS.forEach(([dom, key]) => { if (key !== "tag1" && key !== "tag2") $("#" + dom).value = x[key] || ""; });
-    splitTeam(x.team).forEach(v => addOption("team", v));
-    renderFormOptions(x.team, x.tag1, x.tag2);
-    ["team", "tag1", "tag2"].forEach(k => { const box = $("#ed_" + k + "_add"); if (box) box.hidden = true; });
+    FIELDS.forEach(([dom, key]) => { if (key !== "vendor" && key !== "tag1" && key !== "tag2") $("#" + dom).value = x[key] || ""; });
+    renderFormOptions(x.team, x.vendor, x.tag1, x.tag2);
+    ["vendor", "tag1", "tag2"].forEach(k => { const box = $("#ed_" + k + "_add"); if (box) box.hidden = true; });
     syncLaunchTbd();
     $("#editTitle").textContent = x.id ? "编辑剧目" : "新增剧目";
     $("#ed_delete").style.display = x.id ? "" : "none";
@@ -886,12 +995,6 @@
 
   // 选项选择器事件
   $("#ed_team_chips").addEventListener("click", e => {
-    if (e.target.closest("[data-open-add]")) {
-      const box = $("#ed_team_add");
-      box.hidden = !box.hidden;
-      if (!box.hidden) { const inp = box.querySelector("input"); inp.value = ""; inp.focus(); }
-      return;
-    }
     const b = e.target.closest(".opt-chip");
     if (!b) return;
     const on = !b.classList.contains("on");
@@ -900,16 +1003,7 @@
   });
   $$("[data-open-add]").forEach(b => b.addEventListener("click", e => {
     const k = b.dataset.openAdd;
-    if (k === "tag1" || k === "tag2") { e.stopPropagation(); pickers[k].open(); return; } // 一级/二级统一走检索选择
-    const box = $("#ed_" + k + "_add");
-    if (!box) return;
-    box.hidden = !box.hidden;
-    if (!box.hidden) { const inp = box.querySelector("input"); inp.value = ""; inp.focus(); }
-  }));
-  $$("[data-add]").forEach(b => b.addEventListener("click", () => commitAdd(b.dataset.add)));
-  $$(".opt-inline input").forEach(inp => inp.addEventListener("keydown", e => {
-    if (e.key === "Enter") { e.preventDefault(); commitAdd(inp.closest(".opt-inline").querySelector("[data-add]").dataset.add); }
-    else if (e.key === "Escape") { inp.closest(".opt-inline").hidden = true; }
+    if (pickers[k]) { e.stopPropagation(); pickers[k].open(); } // 承制方 / 一级 / 二级统一走检索选择
   }));
   // 表格内的编辑 / 删除按钮（事件委托）
   $("#libTbl").addEventListener("click", async e => {
@@ -936,7 +1030,7 @@
     const payload = {};
     FIELDS.forEach(([dom, key]) => {
       const el = $("#" + dom);
-      const v = (key === "tag1" || key === "tag2")
+      const v = (key === "vendor" || key === "tag1" || key === "tag2")
         ? [...el.selectedOptions].map(o => o.value).filter(Boolean).join(",")
         : el.value.trim();
       payload[key] = (key === "alias") ? v : (v === "" ? null : v);
@@ -979,14 +1073,15 @@
 
   // 重建筛选下拉（云端数据变化后）
   function buildFilters() {
-    [["f_team", "team"], ["f_channel", "channel"], ["f_tag1", "tag1"], ["f_tag2", "tag2"]].forEach(([id, key]) => {
+    [["f_team", "team"], ["f_vendor", "vendor"], ["f_channel", "channel"], ["f_tag1", "tag1"], ["f_tag2", "tag2"]].forEach(([id, key]) => {
       const sel = $("#" + id);
       const wrap = sel.closest(".csel");
-      const grouped = wrap.dataset.grouped === key;
+      const grouped = wrap.dataset.grouped === key ? key : "";
       const values = ["", ...(grouped ? optWithDataOrdered(key) : optWithData(key))];
       values.forEach(v => { if (![...sel.options].some(o => o.value === v)) { const o = document.createElement("option"); o.value = v; o.textContent = v || "全部"; sel.appendChild(o); } });
       const panel = wrap.querySelector(".csel-panel");
       const vEl = wrap.querySelector(".csel-v");
+      panel.dataset.key = key;
       panel.dataset.empty = wrap.dataset.empty || "全部";
       panel.innerHTML = cselPanelHtml(values, wrap.dataset.label || "选项", grouped, panel.dataset.empty);
       bindCselSearch(panel, grouped);

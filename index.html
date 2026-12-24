@@ -73,6 +73,7 @@
           </div>
         </div>
         <div class="csel" data-label="制作组"><select id="f_team" hidden><option value="">全部</option></select><button type="button" class="csel-btn" aria-haspopup="listbox" aria-expanded="false"><span class="csel-k">制作组</span><span class="csel-v">全部</span><svg class="icon chev"><use href="#i-chev"/></svg></button><div class="csel-panel" role="listbox"></div></div>
+        <div class="csel" data-label="承制方" data-grouped="vendor"><select id="f_vendor" hidden><option value="">全部</option></select><button type="button" class="csel-btn" aria-haspopup="listbox" aria-expanded="false"><span class="csel-k">承制方</span><span class="csel-v">全部</span><svg class="icon chev"><use href="#i-chev"/></svg></button><div class="csel-panel" role="listbox"></div></div>
         <div class="csel" data-label="频道"><select id="f_channel" hidden><option value="">全部</option></select><button type="button" class="csel-btn" aria-haspopup="listbox" aria-expanded="false"><span class="csel-k">频道</span><span class="csel-v">全部</span><svg class="icon chev"><use href="#i-chev"/></svg></button><div class="csel-panel" role="listbox"></div></div>
         <div class="csel" data-label="一级标签"><select id="f_tag1" hidden><option value="">全部</option></select><button type="button" class="csel-btn" aria-haspopup="listbox" aria-expanded="false"><span class="csel-k">一级标签</span><span class="csel-v">全部</span><svg class="icon chev"><use href="#i-chev"/></svg></button><div class="csel-panel" role="listbox"></div></div>
         <div class="csel" data-label="二级标签" data-grouped="tag2"><select id="f_tag2" hidden><option value="">全部</option></select><button type="button" class="csel-btn" aria-haspopup="listbox" aria-expanded="false"><span class="csel-k">二级标签</span><span class="csel-v">全部</span><svg class="icon chev"><use href="#i-chev"/></svg></button><div class="csel-panel" role="listbox"></div></div>
@@ -126,9 +127,19 @@
             <button type="button" class="date-tbd" id="ed_launch_tbd" aria-pressed="false">待上线</button>
           </div>
         </div>
-        <div class="field"><span>制作组 <small class="opt-hint">可多选</small></span>
-          <div class="opt-chips" id="ed_team_chips" role="group" aria-label="制作组成员"></div>
-          <div class="opt-inline" id="ed_team_add" hidden><input id="ed_team_new" type="text" placeholder="新成员名称"><button class="opt-add-b" type="button" data-add="team">添加</button></div>
+        <div class="field"><span>制作组 <small class="opt-hint">归属 · 可多选</small></span>
+          <div class="opt-chips" id="ed_team_chips" role="group" aria-label="制作组归属"></div>
+        </div>
+        <div class="field"><span>承制方 <small class="opt-hint">检索选择 / 可新增</small></span>
+          <div class="opt-select">
+            <div class="csel ed-csel" id="ed_vendor_csel" data-grouped="vendor" data-multi="1" data-empty="（空）">
+              <select id="ed_vendor" multiple hidden></select>
+              <button type="button" class="csel-btn" aria-haspopup="listbox" aria-expanded="false" aria-label="选择承制方（可多选）"><span class="csel-v">（空）</span><svg class="icon chev"><use href="#i-chev"/></svg></button>
+              <div class="csel-panel" role="listbox" aria-multiselectable="true"></div>
+            </div>
+            <button class="opt-add-t" type="button" data-open-add="vendor" title="检索或新增承制方">＋</button>
+          </div>
+          <div class="csel-picked" id="ed_vendor_picked" hidden></div>
         </div>
         <label class="field"><span>付费模式</span><input id="ed_pay_mode" type="text" placeholder="如 IAP / 免费"></label>
         <label class="field"><span>集数</span><input id="ed_eps" type="text" placeholder="如 80"></label>

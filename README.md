@@ -6,7 +6,7 @@
 
 - `index.html` — 页面入口（直接打开即可预览）
 - `assets/app.js` — 筛选、渲染、云端读写、新增 / 编辑 / 删除、导出 CSV
-- `assets/style.css` — 8pt 紧凑栅格、条头吸顶、粉色视觉体系
+- `assets/style.css` — 8pt 紧凑栅格、条头吸顶、琥珀鎏金 × 煎蛋水母视觉体系（浅冷瓷白底 + 钴蓝功能色 + 琥珀金气质色）
 - `assets/options.js` — **固定选项清单**（`team` / `tag1` / `DRAMA_TAG2_GROUPS` 二级分组表），筛选下拉、填表下拉与二级标签分段控件共用；`tag2` 由分组表展平生成
 - `assets/data.js` — 离线兜底种子数据（仅 `window.DASH`，24 部剧）；线上以云端表为准
 - `.nojekyll` — GitHub Pages 兼容

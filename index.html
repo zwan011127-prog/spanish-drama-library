@@ -140,25 +140,27 @@
         <label class="field"><span>变化</span><input id="ed_change_val" type="text" placeholder="如 ↑1 / ↓1"></label>
         <label class="field span2"><span>详细数据 · 详情页链接</span><input id="ed_detail" type="url" placeholder="填了即可在表格中点击跳转，如 https://…"></label>
         <label class="field"><span>频道</span><input id="ed_channel" type="text" placeholder="如 女频"></label>
-        <div class="field"><span>一级标签</span>
+        <div class="field"><span>一级标签 <small class="opt-hint">可多选</small></span>
           <div class="opt-select">
-            <div class="csel ed-csel" id="ed_tag1_csel" data-empty="（空）">
-              <select id="ed_tag1" hidden><option value="">（空）</option></select>
-              <button type="button" class="csel-btn" aria-haspopup="listbox" aria-expanded="false" aria-label="选择一级标签"><span class="csel-v">（空）</span><svg class="icon chev"><use href="#i-chev"/></svg></button>
-              <div class="csel-panel" role="listbox"></div>
+            <div class="csel ed-csel" id="ed_tag1_csel" data-multi="1" data-empty="（空）">
+              <select id="ed_tag1" multiple hidden></select>
+              <button type="button" class="csel-btn" aria-haspopup="listbox" aria-expanded="false" aria-label="选择一级标签（可多选）"><span class="csel-v">（空）</span><svg class="icon chev"><use href="#i-chev"/></svg></button>
+              <div class="csel-panel" role="listbox" aria-multiselectable="true"></div>
             </div>
             <button class="opt-add-t" type="button" data-open-add="tag1" title="检索或新增一级标签">＋</button>
           </div>
+          <div class="csel-picked" id="ed_tag1_picked" hidden></div>
         </div>
-        <div class="field"><span>二级标签</span>
+        <div class="field"><span>二级标签 <small class="opt-hint">可多选</small></span>
           <div class="opt-select">
-            <div class="csel ed-csel" id="ed_tag2_csel" data-grouped="tag2" data-empty="（空）">
-              <select id="ed_tag2" hidden><option value="">（空）</option></select>
-              <button type="button" class="csel-btn" aria-haspopup="listbox" aria-expanded="false" aria-label="选择二级标签"><span class="csel-v">（空）</span><svg class="icon chev"><use href="#i-chev"/></svg></button>
-              <div class="csel-panel" role="listbox"></div>
+            <div class="csel ed-csel" id="ed_tag2_csel" data-grouped="tag2" data-multi="1" data-empty="（空）">
+              <select id="ed_tag2" multiple hidden></select>
+              <button type="button" class="csel-btn" aria-haspopup="listbox" aria-expanded="false" aria-label="选择二级标签（可多选）"><span class="csel-v">（空）</span><svg class="icon chev"><use href="#i-chev"/></svg></button>
+              <div class="csel-panel" role="listbox" aria-multiselectable="true"></div>
             </div>
             <button class="opt-add-t" type="button" data-open-add="tag2" title="检索或新增二级标签">＋</button>
           </div>
+          <div class="csel-picked" id="ed_tag2_picked" hidden></div>
         </div>
       </div>
       <div class="modal-foot">

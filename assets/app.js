@@ -15,6 +15,9 @@
   let ADDED = {};
   try { ADDED = JSON.parse(localStorage.getItem(OPT_KEY) || "{}") || {}; } catch (e) { ADDED = {}; }
   const splitTeam = s => String(s || "").split(/[.,，、]/).map(x => x.trim()).filter(Boolean);
+  // 多值字段（team / tag1 / tag2）统一以英文逗号分隔存储，单值历史数据天然兼容
+  const splitMulti = s => String(s || "").split(/[,，、]/).map(x => x.trim()).filter(Boolean);
+  const distinctOf = (x, key) => key === "team" ? splitTeam(x.team) : splitMulti(x[key]);
   const optList = key => {
     const set = new Set();
     [...(BASE_OPT[key] || []), ...(ADDED[key] || [])].forEach(v => { if (v) set.add(String(v).trim()); });
@@ -22,7 +25,7 @@
   };
   const addOption = (key, val) => {
     const v = String(val || "").trim();
-    if (!v || (key === "team" && /[.,，、]/.test(v))) return null;
+    if (!v || /[,，、]/.test(v) || (key === "team" && v.includes("."))) return null;
     if (!optList(key).includes(v)) {
       ADDED[key] = [...(ADDED[key] || []), v];
       try { localStorage.setItem(OPT_KEY, JSON.stringify(ADDED)); } catch (e) {}
@@ -32,10 +35,7 @@
   // 清单 ∪ 历史数据中实际出现的值，保证旧数据始终可筛
   const optWithData = key => {
     const set = new Set(optList(key));
-    LIB.forEach(x => {
-      if (key === "team") splitTeam(x.team).forEach(v => set.add(v));
-      else if (x[key]) set.add(String(x[key]).trim());
-    });
+    LIB.forEach(x => distinctOf(x, key).forEach(v => set.add(v)));
     return [...set].sort((a, b) => a.localeCompare(b, "zh"));
   };
   // 二级标签严格按分组顺序排列（含临时新增词的归属），并补入历史数据里的额外值
@@ -43,13 +43,13 @@
     if (key === "tag2") {
       const list = TAG2_GROUP_NAMES.flatMap(g => TAG2_GROUPS[g] || []);
       const set = new Set(list);
-      LIB.forEach(x => { if (x.tag2) { const v = String(x.tag2).trim(); if (v && !set.has(v)) { set.add(v); list.push(v); } } });
+      LIB.forEach(x => splitMulti(x.tag2).forEach(v => { if (v && !set.has(v)) { set.add(v); list.push(v); } }));
       (ADDED.tag2 || []).forEach(v => { if (v && !set.has(v)) { set.add(v); list.push(v); } });
       return list;
     }
     const list = optList(key);
     const set = new Set(list);
-    LIB.forEach(x => { if (x[key]) { const v = String(x[key]).trim(); if (v && !set.has(v)) { set.add(v); list.push(v); } } });
+    LIB.forEach(x => splitMulti(x[key]).forEach(v => { if (v && !set.has(v)) { set.add(v); list.push(v); } }));
     return list;
   };
 
@@ -171,8 +171,8 @@
       if (p.to) rows = rows.filter(x => x.launch && x.launch <= p.to);
       if (p.team) rows = rows.filter(x => splitTeam(x.team).includes(p.team));
       if (p.channel) rows = rows.filter(x => x.channel === p.channel);
-      if (p.tag1) rows = rows.filter(x => x.tag1 === p.tag1);
-      if (p.tag2) rows = rows.filter(x => x.tag2 === p.tag2);
+      if (p.tag1) rows = rows.filter(x => splitMulti(x.tag1).includes(p.tag1));
+      if (p.tag2) rows = rows.filter(x => splitMulti(x.tag2).includes(p.tag2));
       // 重点关注：字段有值即显示
       if (p.g7) rows = rows.filter(x => !!x.g7);
       if (p.g30) rows = rows.filter(x => !!x.g30);
@@ -216,7 +216,12 @@
   };
   // 进展按上线日期与基准日归类为三态
   const launchState = x => !x.launch ? ["上线时间待定", "wait"] : (x.launch > M.now ? ["待上线", "match"] : ["已上线", "done"]);
-  const tagCell = v => v ? `<span class="tag">${esc(v)}</span>` : `<span class="tag blank">—</span>`;
+  const tagCell = v => {
+    const list = splitMulti(v);
+    return list.length
+      ? `<span class="tag-list">${list.map(t => `<span class="tag">${esc(t)}</span>`).join("")}</span>`
+      : `<span class="tag blank">—</span>`;
+  };
 
   const valOrPH = v => v ? esc(v) : PH;
   const gradeCell = g => {
@@ -259,7 +264,7 @@
     return parts.map((p, i) => i === parts.length - 1 ? `<b>${esc(p)}</b>` : `<span class="csel-crumb">${esc(p)}</span>`).join('<span class="csel-sep">›</span>');
   };
   // 选项超过 20 项或强制检索时附搜索框；二级标签额外附一级分类分段控件
-  function cselPanelHtml(values, label, grouped, emptyLabel, forceSearch) {
+  function cselPanelHtml(values, label, grouped, emptyLabel, forceSearch, multi) {
     const empty = emptyLabel || "全部";
     const withSearch = forceSearch || values.length > 20;
     const search = withSearch
@@ -273,8 +278,8 @@
       : "";
     const hint = withSearch ? `<div class="csel-hint" aria-live="polite"></div>` : "";
     return search + segs + hint + `<div class="csel-list">` + values.map((v, i) =>
-      `<div class="csel-opt ${i === 0 ? "sel" : ""}" role="option" aria-selected="${i === 0}" data-v="${esc(v)}" data-i="${i}" tabindex="-1">` +
-      `<span class="csel-lab">${i === 0 ? empty : crumbHtml(v)}</span>` +
+      `<div class="csel-opt ${!multi && i === 0 ? "sel" : ""}" role="option" aria-selected="${!multi && i === 0}" data-v="${esc(v)}" data-i="${i}" tabindex="-1">` +
+      `<span class="csel-lab">${!multi && i === 0 ? empty : crumbHtml(v)}</span>` +
       `<svg class="icon tick"><use href="#i-check"/></svg></div>`
     ).join("") + `</div>`;
   }
@@ -521,7 +526,7 @@
     $$(".focus-seg .fs-b").forEach(o => { o.classList.remove("on"); o.setAttribute("aria-pressed", "false"); });
     $("#dirSeg").classList.remove("active");
     $("#libSearch").value = "";
-    $$(".csel").forEach(w => {
+    $$(".filters .csel").forEach(w => {
       w.querySelector("select").value = "";
       w.querySelector(".csel-v").textContent = "全部";
       w.querySelectorAll(".csel-opt").forEach((o, i) => { o.classList.toggle("sel", i === 0); o.setAttribute("aria-selected", String(i === 0)); });
@@ -646,7 +651,7 @@
   const mask = $("#editMask");
   let editingId = null;
 
-  /* ---------- 填表弹窗：可检索可创建选择器（一级 / 二级完全共用一套逻辑） ---------- */
+  /* ---------- 填表弹窗：多选可检索可创建选择器（一级 / 二级完全共用一套逻辑） ---------- */
   const pickers = {};
   function createFormPicker(key, wrapId, cfg) {
     const wrap = $(wrapId);
@@ -654,40 +659,52 @@
     const panel = wrap.querySelector(".csel-panel");
     const btn = wrap.querySelector(".csel-btn");
     const vEl = wrap.querySelector(".csel-v");
+    const pickedEl = $("#ed_" + key + "_picked");
     let seg = "";
 
+    const selected = () => [...sel.selectedOptions].map(o => o.value).filter(Boolean);
+    const setSelected = (v, on) => {
+      const o = [...sel.options].find(x => x.value === v);
+      if (o) o.selected = !!on;
+    };
     function syncOptions() {
-      const values = ["", ...(cfg.grouped ? optWithDataOrdered(key) : optWithData(key))];
+      const values = cfg.grouped ? optWithDataOrdered(key) : optWithData(key);
       values.forEach(v => {
         if (![...sel.options].some(o => o.value === v)) {
           const o = document.createElement("option");
-          o.value = v; o.textContent = v || cfg.empty;
+          o.value = v; o.textContent = v;
           sel.appendChild(o);
         }
       });
       panel.dataset.empty = cfg.empty;
       panel.dataset.allowNew = "1";
       panel.dataset.key = key;
-      panel.innerHTML = cselPanelHtml(values, cfg.label, cfg.grouped, cfg.empty, true);
+      panel.innerHTML = cselPanelHtml(values, cfg.label, cfg.grouped, cfg.empty, true, true);
       bindCselSearch(panel, cfg.grouped);
-      panel._onEnterOpt = choose;
+      panel._onEnterOpt = toggleChoose;
     }
     function syncSel() {
-      const v = sel.value || "";
-      vEl.textContent = v || cfg.empty;
+      const list = selected();
+      const set = new Set(list);
+      vEl.textContent = !list.length ? cfg.empty
+        : (list.length === 1 ? list[0] : `${list[0]} 等 ${list.length} 项`);
+      btn.title = list.join("、");
       panel.querySelectorAll(".csel-opt").forEach(o => {
-        const on = o.dataset.v === v;
+        const on = set.has(o.dataset.v);
         o.classList.toggle("sel", on);
         o.setAttribute("aria-selected", String(on));
       });
+      if (pickedEl) {
+        pickedEl.hidden = !list.length;
+        pickedEl.innerHTML = list.map(v =>
+          `<span class="csel-pick-chip">${esc(v)}<button type="button" data-remove="${esc(v)}" aria-label="移除${esc(v)}">×</button></span>`
+        ).join("");
+      }
     }
     function open(initSeg) {
       syncOptions();
-      const v = sel.value || "";
-      const t1 = $("#ed_tag1").value;
-      seg = cfg.grouped ? (initSeg != null ? initSeg
-        : (TAG2_GROUP_NAMES.includes(t1) ? t1
-          : (TAG2_GROUP_NAMES.includes(tag2GroupOf(v)) ? tag2GroupOf(v) : ""))) : "";
+      const t1 = [...$("#ed_tag1").selectedOptions].map(o => o.value).filter(Boolean);
+      seg = cfg.grouped ? (initSeg != null ? initSeg : (t1.find(v => TAG2_GROUP_NAMES.includes(v)) || "")) : "";
       panel._setSeg(seg);
       syncSel();
       wrap.classList.add("open");
@@ -699,23 +716,32 @@
       wrap.classList.remove("open");
       btn.setAttribute("aria-expanded", "false");
     }
-    function choose(opt) {
+    function toggleChoose(opt) {
       const v = opt.dataset.v || "";
-      sel.value = v;
+      if (!v) return;
+      const o = [...sel.options].find(x => x.value === v);
+      if (!o) return;
+      o.selected = !o.selected;
       syncSel();
-      close();
-      cfg.onChoose?.(v);
-      btn.focus();
+      cfg.onToggle?.(v, o.selected);
     }
+    if (pickedEl) pickedEl.addEventListener("click", e => {
+      const b = e.target.closest("[data-remove]");
+      if (!b) return;
+      e.stopPropagation();
+      setSelected(b.dataset.remove, false);
+      syncSel();
+      cfg.onToggle?.(b.dataset.remove, false);
+    });
     btn.addEventListener("click", e => {
       e.stopPropagation();
       wrap.classList.contains("open") ? close() : open();
     });
     panel.addEventListener("click", e => {
       const add = e.target.closest(".csel-new");
-      if (add) { close(); commitAdd(key, add.dataset.new); return; }
+      if (add) { e.stopPropagation(); commitAdd(key, add.dataset.new); return; }
       const o = e.target.closest(".csel-opt");
-      if (o) choose(o);
+      if (o) toggleChoose(o);
     });
     panel.addEventListener("keydown", e => {
       const opts = [...panel.querySelectorAll(".csel-opt:not([hidden])")];
@@ -727,41 +753,30 @@
       } else if (e.key === "Enter" || e.key === " ") {
         if (e.target.classList.contains("csel-search")) return; // 搜索框 Enter 由 bindCselSearch 处理
         e.preventDefault();
-        choose(opts[Math.max(cur, 0)]);
+        toggleChoose(opts[Math.max(cur, 0)]);
       } else if (e.key === "Escape") { close(); btn.focus(); }
     });
-    document.addEventListener("click", e => { if (!wrap.contains(e.target)) close(); });
-    return { syncOptions, syncSel, open, close, getSeg: () => seg, setSeg: s => { seg = s; }, panel };
+    document.addEventListener("click", e => { if (!wrap.contains(e.target) && !pickedEl?.contains(e.target)) close(); });
+    return { syncOptions, syncSel, open, close, getSeg: () => seg, setSeg: s => { seg = s; }, panel, selected, setSelected, toggleChoose };
   }
 
   pickers.tag1 = createFormPicker("tag1", "#ed_tag1_csel", {
     label: "一级标签", empty: "（空）",
-    onChoose: v => {
-      const g = TAG2_GROUP_NAMES.includes(v) ? v : "";
-      const cur = $("#ed_tag2").value;
-      if (cur && g && tag2GroupOf(cur) !== g) {
-        $("#ed_tag2").value = "";
-        pickers.tag2.syncSel();
-        showToast("已同步一级分类，请重新选择二级标签");
-      }
-      if ($("#ed_tag2_csel").classList.contains("open")) {
-        pickers.tag2.setSeg(g);
-        pickers.tag2.panel.querySelector(".csel-search").value = "";
+    onToggle: (v, on) => {
+      if (on && $("#ed_tag2_csel").classList.contains("open") && TAG2_GROUP_NAMES.includes(v)) {
         pickers.tag2.panel._resetSearch();
-        pickers.tag2.panel._setSeg(g);
-        pickers.tag2.syncSel();
+        pickers.tag2.panel._setSeg(v);
       }
     }
   });
   pickers.tag2 = createFormPicker("tag2", "#ed_tag2_csel", {
     label: "二级标签", empty: "（空）", grouped: true,
-    onChoose: v => {
-      if (v) {
-        const g = tag2GroupOf(v);
-        if (TAG2_GROUP_NAMES.includes(g) && $("#ed_tag1").value !== g) {
-          $("#ed_tag1").value = g;
-          pickers.tag1.syncSel();
-        }
+    onToggle: (v, on) => {
+      if (!on) return;
+      const g = tag2GroupOf(v);
+      if (TAG2_GROUP_NAMES.includes(g)) {
+        pickers.tag1.setSelected(g, true); // 二级归属一级自动补齐，不覆盖其他已选一级
+        pickers.tag1.syncSel();
       }
     }
   });
@@ -772,12 +787,13 @@
     $("#ed_team_chips").innerHTML = optList("team").map(v =>
       `<button type="button" class="opt-chip ${picked.has(v) ? "on" : ""}" data-team="${esc(v)}" aria-pressed="${picked.has(v)}">${esc(v)}</button>`
     ).join("") + `<button type="button" class="opt-chip opt-chip-add" data-open-add="team" title="新增制作组成员">＋ 新增</button>`;
-    if (tag1Val && !optList("tag1").includes(tag1Val)) addOption("tag1", tag1Val); // 历史值自动纳入清单
-    if (tag2Val && !optList("tag2").includes(tag2Val)) addOption("tag2", tag2Val);
+    const t1 = splitMulti(tag1Val), t2 = splitMulti(tag2Val);
+    t1.forEach(v => addOption("tag1", v)); // 历史值自动纳入清单
+    t2.forEach(v => addOption("tag2", v));
     pickers.tag1.syncOptions();
     pickers.tag2.syncOptions();
-    $("#ed_tag1").value = tag1Val || "";
-    $("#ed_tag2").value = tag2Val || "";
+    [...$("#ed_tag1").options].forEach(o => { o.selected = t1.includes(o.value); });
+    [...$("#ed_tag2").options].forEach(o => { o.selected = t2.includes(o.value); });
     pickers.tag1.syncSel();
     pickers.tag2.syncSel();
   }
@@ -799,15 +815,19 @@
       try { localStorage.setItem(OPT_KEY, JSON.stringify(ADDED)); } catch (e) {}
     }
     if (box) box.hidden = true;
-    const t1 = key === "tag1" ? v : $("#ed_tag1").value;
-    const t2 = key === "tag2" ? v : $("#ed_tag2").value;
-    renderFormOptions(formTeam(), t1, t2);
-    if (key === "team") {
-      const chip = $$("#ed_team_chips .opt-chip").find(c => c.dataset.team === v);
-      if (chip) { chip.classList.add("on"); chip.setAttribute("aria-pressed", "true"); }
+    pickers[key].syncOptions();
+    pickers[key].setSelected(v, true); // 新建即选中，可继续多选
+    pickers[key].syncSel();
+    if (key === "tag2") {
+      const g = TAG2_GROUP_NAMES.includes(seg) ? seg : tag2GroupOf(v);
+      if (TAG2_GROUP_NAMES.includes(g)) { pickers.tag1.setSelected(g, true); pickers.tag1.syncSel(); }
     }
+    pickers[key].panel._resetSearch();
+    if (key === "tag2" && seg) pickers.tag2.panel._setSeg(seg);
     buildFilters(); // 同步筛选下拉
     showToast("已新增选项「" + v + "」");
+    const inp = pickers[key].panel.querySelector(".csel-search");
+    if (inp) inp.focus();
   }
 
   // 上线日期：「待上线」即 launch 留空，与表格「上线时间待定」一致
@@ -827,7 +847,7 @@
   $("#ed_launch").addEventListener("change", syncLaunchTbd);
 
   function fillForm(x) {
-    FIELDS.forEach(([dom, key]) => { $("#" + dom).value = x[key] || ""; });
+    FIELDS.forEach(([dom, key]) => { if (key !== "tag1" && key !== "tag2") $("#" + dom).value = x[key] || ""; });
     splitTeam(x.team).forEach(v => addOption("team", v));
     renderFormOptions(x.team, x.tag1, x.tag2);
     ["team", "tag1", "tag2"].forEach(k => { const box = $("#ed_" + k + "_add"); if (box) box.hidden = true; });
@@ -915,7 +935,10 @@
     if (!cloud) { showToast("离线模式无法保存，请在已发布页面填写", "err"); return; }
     const payload = {};
     FIELDS.forEach(([dom, key]) => {
-      const v = $("#" + dom).value.trim();
+      const el = $("#" + dom);
+      const v = (key === "tag1" || key === "tag2")
+        ? [...el.selectedOptions].map(o => o.value).filter(Boolean).join(",")
+        : el.value.trim();
       payload[key] = (key === "alias") ? v : (v === "" ? null : v);
     });
     payload.team = formTeam() || null;

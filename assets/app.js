@@ -305,11 +305,11 @@
     return parts.map((p, i) => i === parts.length - 1 ? `<b>${esc(p)}</b>` : `<span class="csel-crumb">${esc(p)}</span>`).join('<span class="csel-sep">›</span>');
   };
   // 选项超过 20 项或强制检索时附搜索框；二级标签额外附一级分类分段控件
-  function cselPanelHtml(values, label, grouped, emptyLabel, forceSearch, multi) {
+  function cselPanelHtml(values, label, grouped, emptyLabel, forceSearch, multi, allowNew) {
     const empty = emptyLabel || "全部";
     const withSearch = forceSearch || values.length > 20;
     const ph = grouped === "tag2" ? "模糊搜索二级标签，如 闪婚 / 契婚"
-      : grouped === "vendor" ? "模糊搜索承制方，如 启禾 / 徐"
+      : grouped === "vendor" ? "搜索承制方，输入可新增…"
       : "搜索" + label + "，输入可新增…";
     const search = withSearch
       ? `<input class="csel-search" type="search" placeholder="${ph}" aria-label="搜索${label}">`
@@ -321,11 +321,14 @@
         `</div>`
       : "";
     const hint = withSearch ? `<div class="csel-hint" aria-live="polite"></div>` : "";
+    const emptyTip = grouped === "vendor" && values.length <= 1
+      ? `<div class="csel-empty">${allowNew ? "暂无承制方，直接输入名称即可＋新增" : "暂无承制方明细，可在填表弹窗中新增"}</div>`
+      : "";
     return search + segs + hint + `<div class="csel-list">` + values.map((v, i) =>
       `<div class="csel-opt ${!multi && i === 0 ? "sel" : ""}" role="option" aria-selected="${!multi && i === 0}" data-v="${esc(v)}" data-i="${i}" tabindex="-1">` +
       `<span class="csel-lab">${!multi && i === 0 ? empty : crumbHtml(v)}</span>` +
       `<svg class="icon tick"><use href="#i-check"/></svg></div>`
-    ).join("") + `</div>`;
+    ).join("") + emptyTip + `</div>`;
   }
   // 统一检索：连续子串 / 字序 / 1 字容错 / 多词，按相关度排序并高亮；无精确匹配时可创建
   function bindCselSearch(panel, grouped) {
@@ -373,6 +376,8 @@
       });
       list.appendChild(frag);
       if (hint) hint.textContent = q ? `命中 ${result.length} 项` : (seg ? `${seg} · ${result.length} 项` : `${result.length} 项`);
+      const tip = list.querySelector(".csel-empty");
+      if (tip) tip.hidden = result.length > 0 || !!q;
       let addBtn = panel.querySelector(".csel-new");
       if (panel.dataset.allowNew === "1" && q && !optList(optKey).includes(q)) {
         if (!addBtn) {
@@ -423,7 +428,7 @@
     values.forEach(v => { if (![...sel.options].some(o => o.value === v)) { const o = document.createElement("option"); o.value = v; o.textContent = v || "全部"; sel.appendChild(o); } });
     panel.dataset.key = key;
     panel.dataset.empty = wrap.dataset.empty || "全部";
-    panel.innerHTML = cselPanelHtml(values, wrap.dataset.label || "选项", grouped, panel.dataset.empty);
+    panel.innerHTML = cselPanelHtml(values, wrap.dataset.label || "选项", grouped, panel.dataset.empty, grouped === "vendor" || grouped === "tag2");
     bindCselSearch(panel, grouped);
 
     const btn = wrap.querySelector(".csel-btn");
@@ -756,7 +761,7 @@
       panel.dataset.empty = cfg.empty;
       panel.dataset.allowNew = "1";
       panel.dataset.key = key;
-      panel.innerHTML = cselPanelHtml(values, cfg.label, cfg.grouped || "", cfg.empty, true, true);
+      panel.innerHTML = cselPanelHtml(values, cfg.label, cfg.grouped || "", cfg.empty, true, true, true);
       bindCselSearch(panel, cfg.grouped || "");
       panel._onEnterOpt = toggleChoose;
     }
@@ -1083,7 +1088,7 @@
       const vEl = wrap.querySelector(".csel-v");
       panel.dataset.key = key;
       panel.dataset.empty = wrap.dataset.empty || "全部";
-      panel.innerHTML = cselPanelHtml(values, wrap.dataset.label || "选项", grouped, panel.dataset.empty);
+      panel.innerHTML = cselPanelHtml(values, wrap.dataset.label || "选项", grouped, panel.dataset.empty, grouped === "vendor" || grouped === "tag2");
       bindCselSearch(panel, grouped);
       if (sel.value && !values.includes(sel.value)) { sel.value = ""; vEl.textContent = "全部"; }
     });

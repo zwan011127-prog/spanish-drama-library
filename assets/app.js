@@ -163,17 +163,33 @@
     if (parts.length < 2) return esc(v);
     return parts.map((p, i) => i === parts.length - 1 ? `<b>${esc(p)}</b>` : `<span class="csel-crumb">${esc(p)}</span>`).join('<span class="csel-sep">›</span>');
   };
+  // 选项超过 20 项时，下拉顶部自动附搜索框
+  function cselPanelHtml(values, label) {
+    const search = values.length > 20
+      ? `<input class="csel-search" type="search" placeholder="搜索${label}…" aria-label="搜索${label}">`
+      : "";
+    return search + values.map((v, i) =>
+      `<div class="csel-opt ${i === 0 ? "sel" : ""}" role="option" aria-selected="${i === 0}" data-v="${esc(v)}" data-i="${i}" tabindex="-1">` +
+      `<span class="csel-lab">${i === 0 ? "全部" : crumbHtml(v)}</span>` +
+      `<svg class="icon tick"><use href="#i-check"/></svg></div>`
+    ).join("");
+  }
+  function bindCselSearch(panel) {
+    const inp = panel.querySelector(".csel-search");
+    if (!inp) return;
+    inp.addEventListener("input", () => {
+      const q = inp.value.trim().toLowerCase();
+      panel.querySelectorAll(".csel-opt").forEach(o => { o.hidden = !!q && !o.textContent.toLowerCase().includes(q); });
+    });
+  }
   function buildCsel(sel) {
     const wrap = sel.closest(".csel");
     const panel = wrap.querySelector(".csel-panel");
     const values = ["", ...optWithData(sel.id.replace("f_", ""))];
     // 同步给隐藏 select 补 option，保证 sel.value = v 能被浏览器接受
     values.forEach(v => { if (![...sel.options].some(o => o.value === v)) { const o = document.createElement("option"); o.value = v; o.textContent = v || "全部"; sel.appendChild(o); } });
-    panel.innerHTML = values.map((v, i) =>
-      `<div class="csel-opt ${i === 0 ? "sel" : ""}" role="option" aria-selected="${i === 0}" data-v="${esc(v)}" data-i="${i}" tabindex="-1">` +
-      `<span class="csel-lab">${i === 0 ? "全部" : crumbHtml(v)}</span>` +
-      `<svg class="icon tick"><use href="#i-check"/></svg></div>`
-    ).join("");
+    panel.innerHTML = cselPanelHtml(values, wrap.dataset.label || "选项");
+    bindCselSearch(panel);
 
     const btn = wrap.querySelector(".csel-btn");
     const vEl = wrap.querySelector(".csel-v");
@@ -197,7 +213,7 @@
     btn.addEventListener("click", e => { e.stopPropagation(); setOpen(!wrap.classList.contains("open")); });
     panel.addEventListener("click", e => { const o = e.target.closest(".csel-opt"); if (o) choose(o); });
     panel.addEventListener("keydown", e => {
-      const opts = [...panel.querySelectorAll(".csel-opt")];
+      const opts = [...panel.querySelectorAll(".csel-opt:not([hidden])")];
       let cur = opts.findIndex(o => o.classList.contains("sel"));
       if (e.key === "ArrowDown" || e.key === "ArrowUp") {
         e.preventDefault();
@@ -207,7 +223,7 @@
       else if (e.key === "Escape") { setOpen(false); btn.focus(); }
     });
     btn.addEventListener("keydown", e => {
-      if (e.key === "ArrowDown" || e.key === "Enter" || e.key === " ") { e.preventDefault(); setOpen(true); const first = panel.querySelectorAll(".csel-opt")[0]; first && first.focus(); }
+      if (e.key === "ArrowDown" || e.key === "Enter" || e.key === " ") { e.preventDefault(); setOpen(true); const first = panel.querySelectorAll(".csel-opt:not([hidden])")[0]; first && first.focus(); }
       else if (e.key === "Escape") setOpen(false);
     });
     document.addEventListener("click", e => { if (!wrap.contains(e.target)) close(wrap); });
@@ -445,6 +461,14 @@
   const mask = $("#editMask");
   let editingId = null;
 
+  // 二级标签选项多，支持输入关键词过滤，同时保留已选值不丢失
+  function fillTag2Select(currentVal, q) {
+    const sel = $("#ed_tag2");
+    const list = optList("tag2").filter(v => !q || v.includes(q));
+    const opts = currentVal && !list.includes(currentVal) ? [currentVal, ...list] : list;
+    sel.innerHTML = `<option value="">（空）</option>` + opts.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join("");
+    sel.value = currentVal || "";
+  }
   // 依据清单渲染弹窗内的制作组 chip 与标签下拉
   function renderFormOptions(teamVal, tag1Val, tag2Val) {
     const picked = new Set(splitTeam(teamVal));
@@ -453,9 +477,15 @@
     ).join("") + `<button type="button" class="opt-chip opt-chip-add" data-open-add="team" title="新增制作组成员">＋ 新增</button>`;
     [["ed_tag1", "tag1", tag1Val], ["ed_tag2", "tag2", tag2Val]].forEach(([dom, key, val]) => {
       if (val && !optList(key).includes(val)) addOption(key, val); // 历史值自动纳入清单
-      const list = optList(key);
-      $("#" + dom).innerHTML = `<option value="">（空）</option>` + list.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join("");
-      $("#" + dom).value = val || "";
+      if (key === "tag2") {
+        $("#ed_tag2_q").hidden = optList("tag2").length <= 20;
+        $("#ed_tag2_q").value = "";
+        fillTag2Select(val, "");
+      } else {
+        const list = optList(key);
+        $("#" + dom).innerHTML = `<option value="">（空）</option>` + list.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join("");
+        $("#" + dom).value = val || "";
+      }
     });
   }
   function formTeam() {
@@ -540,6 +570,7 @@
     if (e.key === "Enter") { e.preventDefault(); commitAdd(inp.closest(".opt-inline").querySelector("[data-add]").dataset.add); }
     else if (e.key === "Escape") { inp.closest(".opt-inline").hidden = true; }
   }));
+  $("#ed_tag2_q").addEventListener("input", e => fillTag2Select($("#ed_tag2").value, e.target.value.trim()));
 
   // 表格内的编辑 / 删除按钮（事件委托）
   $("#libTbl").addEventListener("click", async e => {
@@ -613,9 +644,8 @@
       const wrap = sel.closest(".csel");
       const panel = wrap.querySelector(".csel-panel");
       const vEl = wrap.querySelector(".csel-v");
-      panel.innerHTML = values.map((v, i) =>
-        `<div class="csel-opt ${i === 0 ? "sel" : ""}" role="option" aria-selected="${i === 0}" data-v="${esc(v)}" data-i="${i}" tabindex="-1"><span class="csel-lab">${i === 0 ? "全部" : crumbHtml(v)}</span><svg class="icon tick"><use href="#i-check"/></svg></div>`
-      ).join("");
+      panel.innerHTML = cselPanelHtml(values, wrap.dataset.label || "选项");
+      bindCselSearch(panel);
       if (sel.value && !values.includes(sel.value)) { sel.value = ""; vEl.textContent = "全部"; }
     });
   }

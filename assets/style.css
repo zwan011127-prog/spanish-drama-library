@@ -235,6 +235,10 @@ main{padding-top:16px}
 .csel.open .csel-btn .chev{transform:rotate(180deg);color:var(--accent)}
 .csel-panel{position:absolute;top:calc(100% + 7px);left:0;z-index:40;min-width:max(100%,236px);max-width:380px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh-3),var(--edge);padding:6px;opacity:0;visibility:hidden;transform:translateY(-5px);transition:opacity .18s var(--ease),transform .18s var(--ease),visibility .18s;max-height:340px;overflow:auto}
 .csel.open .csel-panel{opacity:1;visibility:visible;transform:none}
+.csel-search{display:block;width:100%;height:30px;margin:0 0 5px;padding:0 9px;border:1px solid var(--line);border-radius:3px;background:var(--wash);font-size:12.5px;color:var(--ink);font-family:inherit}
+.csel-search:focus{outline:none;border-color:var(--accent);background:var(--card)}
+.csel-search::placeholder{color:var(--faint)}
+.csel-opt[hidden]{display:none}
 .csel-opt{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:10px 11px;border-radius:3px;font-size:14px;color:var(--ink2);cursor:pointer;white-space:nowrap;transition:background .14s var(--ease),color .14s var(--ease)}
 .csel-opt:hover,.csel-opt.active{background:var(--wash)}
 .csel-opt.sel{color:var(--accent);font-weight:650;background:var(--accent-soft)}
@@ -339,6 +343,10 @@ body.modal-open{overflow:hidden}
 .field input::placeholder{color:var(--faint)}
 /* 选项清单选择器：制作组多选 chip / 标签下拉 + 临时新增 */
 .opt-hint{font-size:11px;font-weight:500;color:var(--faint);margin-left:4px}
+.opt-search{height:30px;padding:0 10px;border:1px solid var(--line);border-radius:var(--r);background:var(--wash);font-size:12.5px;color:var(--ink);font-family:inherit}
+.opt-search:focus{outline:none;border-color:var(--accent);background:var(--card)}
+.opt-search::placeholder{color:var(--faint)}
+.opt-search[hidden]{display:none}
 .opt-chips{display:flex;flex-wrap:wrap;gap:6px;min-height:36px;padding:5px 6px;border:1px solid var(--line);border-radius:var(--r);background:var(--wash);align-content:flex-start}
 .opt-chip{height:24px;padding:0 10px;border:1px solid var(--line2);border-radius:3px;background:var(--card);color:var(--ink2);font-size:12px;font-family:inherit;cursor:pointer;transition:border-color .14s,background .14s,color .14s}
 .opt-chip:hover{border-color:var(--accent)}

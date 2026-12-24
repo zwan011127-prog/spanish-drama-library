@@ -376,7 +376,6 @@ body.modal-open{overflow:hidden}
 .field em{color:var(--zhusha);font-style:normal}
 .field input{height:36px;padding:0 11px;border:1px solid var(--line);border-radius:var(--r);background:var(--wash);font-size:13px;color:var(--ink);font-family:inherit;transition:border-color .16s,box-shadow .16s,background .16s}
 .field input:focus{outline:none;border-color:var(--accent);background:var(--card);box-shadow:0 0 0 3px rgba(218,187,93,.28),0 0 0 1px rgba(18,48,165,.34)}
-.field input[readonly]{background:var(--wash);color:var(--muted);cursor:not-allowed}
 .field input::placeholder{color:var(--faint)}
 /* 选项清单选择器：制作组多选 chip / 标签下拉 + 临时新增 */
 .opt-hint{font-size:11px;font-weight:500;color:var(--faint);margin-left:4px}

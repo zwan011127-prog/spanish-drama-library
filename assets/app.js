@@ -978,7 +978,7 @@
     syncLaunchTbd();
     $("#editTitle").textContent = x.id ? "编辑剧目" : "新增剧目";
     $("#ed_delete").style.display = x.id ? "" : "none";
-    $("#ed_alias").readOnly = !!x.id; // 剧名是业务键，编辑时不可改
+    $("#ed_alias").readOnly = false; // 编辑时允许修改剧名
   }
   /* ---------- 草稿：按剧目存本机，中途退出自动保留，重新打开自动恢复 ---------- */
   const draftBar = $("#edDraftBar");

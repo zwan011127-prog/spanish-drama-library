@@ -234,12 +234,23 @@ main{padding-top:16px}
 .csel.open .csel-btn{border-color:var(--accent);box-shadow:0 0 0 4px rgba(200,128,128,.18),0 0 0 1px rgba(176,72,72,.26)}
 .csel.open .csel-btn .chev{transform:rotate(180deg);color:var(--accent)}
 .csel-panel{position:absolute;top:calc(100% + 7px);left:0;z-index:40;min-width:max(100%,236px);max-width:380px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh-3),var(--edge);padding:6px;opacity:0;visibility:hidden;transform:translateY(-5px);transition:opacity .18s var(--ease),transform .18s var(--ease),visibility .18s;max-height:340px;overflow:auto}
+.csel[data-grouped] .csel-panel{min-width:340px}
 .csel.open .csel-panel{opacity:1;visibility:visible;transform:none}
 .csel-search{display:block;width:100%;height:30px;margin:0 0 5px;padding:0 9px;border:1px solid var(--line);border-radius:3px;background:var(--wash);font-size:12.5px;color:var(--ink);font-family:inherit}
 .csel-search:focus{outline:none;border-color:var(--accent);background:var(--card)}
 .csel-search::placeholder{color:var(--faint)}
+/* 分段控件：按一级类别浏览二级标签（筛选下拉 + 填表弹窗共用） */
+.seg-tabs{display:flex;flex-wrap:wrap;gap:3px;padding:3px;border:1px solid var(--line2);border-radius:var(--r);background:var(--wash)}
+.seg-tab{height:22px;padding:0 8px;border:0;border-radius:3px;background:transparent;color:var(--muted);font-size:11.5px;font-family:inherit;cursor:pointer;white-space:nowrap;transition:background .14s var(--ease),color .14s var(--ease)}
+.seg-tab:hover{color:var(--ink2);background:var(--card)}
+.seg-tab.on{background:var(--accent);color:#fff;font-weight:650}
+.csel-segs{margin:0 0 5px}
+.csel-hint{font-size:11px;color:var(--faint);margin:0 0 4px 2px;line-height:1.2}
+.csel-group{font-size:11px;font-weight:700;color:var(--faint);letter-spacing:.4px;padding:7px 10px 3px;border-top:1px solid var(--line2);margin-top:3px}
+.csel-group:first-child{border-top:0;margin-top:0;padding-top:3px}
+.csel-panel mark{background:var(--accent-soft);color:var(--accent);border-radius:2px;padding:0 1px;font-weight:700}
 .csel-opt[hidden]{display:none}
-.csel-opt{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:10px 11px;border-radius:3px;font-size:14px;color:var(--ink2);cursor:pointer;white-space:nowrap;transition:background .14s var(--ease),color .14s var(--ease)}
+.csel-opt{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:8px 10px;border-radius:3px;font-size:13px;color:var(--ink2);cursor:pointer;white-space:nowrap;transition:background .14s var(--ease),color .14s var(--ease)}
 .csel-opt:hover,.csel-opt.active{background:var(--wash)}
 .csel-opt.sel{color:var(--accent);font-weight:650;background:var(--accent-soft)}
 .csel-opt .tick{width:15px;height:15px;color:var(--accent);opacity:0;transform:scale(.6);transition:opacity .16s var(--ease),transform .16s var(--ease);flex:none}
@@ -332,7 +343,7 @@ body.modal-open{overflow:hidden}
 .modal-x{width:30px;height:30px;display:grid;place-items:center}
 .modal-x .icon{width:16px;height:16px}
 .modal-body{padding:16px 22px}
-.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px}
 .field{display:flex;flex-direction:column;gap:6px}
 .field.span2{grid-column:1/-1}
 .field>span{font-size:12.5px;font-weight:600;color:var(--ink2);letter-spacing:.35px}

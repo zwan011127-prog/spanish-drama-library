@@ -326,6 +326,20 @@
       });
       list.appendChild(frag);
       if (hint) hint.textContent = q ? `命中 ${result.length} 项` : (seg ? `${seg} · ${result.length} 项` : `${result.length} 项`);
+      let addBtn = panel.querySelector(".csel-new");
+      if (panel.dataset.allowNew === "1" && q && !optList("tag2").includes(q)) {
+        if (!addBtn) {
+          addBtn = document.createElement("button");
+          addBtn.type = "button";
+          addBtn.className = "csel-new";
+          panel.appendChild(addBtn);
+        }
+        addBtn.dataset.new = q;
+        addBtn.textContent = `＋ 新增「${q}」`;
+        addBtn.hidden = false;
+      } else if (addBtn) {
+        addBtn.hidden = true;
+      }
     };
     inp.addEventListener("input", () => { seg = ""; syncSegs(); apply(); });
     segs.addEventListener("click", e => {
@@ -640,6 +654,7 @@
       }
     });
     edTag2Panel.dataset.empty = "（空）";
+    edTag2Panel.dataset.allowNew = "1";
     edTag2Panel.innerHTML = cselPanelHtml(values, "二级标签", true, "（空）");
     bindCselSearch(edTag2Panel, true);
   }
@@ -686,6 +701,8 @@
     edTag2Wrap.classList.contains("open") ? closeFormTag2() : openFormTag2();
   });
   edTag2Panel.addEventListener("click", e => {
+    const add = e.target.closest(".csel-new");
+    if (add) { commitAdd("tag2", add.dataset.new); closeFormTag2(); return; }
     const o = e.target.closest(".csel-opt");
     if (o) chooseFormTag2(o);
   });
@@ -736,11 +753,10 @@
     const picked = new Set($$("#ed_team_chips .opt-chip.on").map(b => b.dataset.team));
     return optList("team").filter(v => picked.has(v)).join(",");
   }
-  function commitAdd(key) {
+  function commitAdd(key, overrideVal) {
     const box = $("#ed_" + key + "_add");
-    const inp = box.querySelector("input");
-    const v = addOption(key, inp.value);
-    if (!v) { showToast("请输入有效的选项名称", "err"); inp.focus(); return; }
+    const v = addOption(key, overrideVal != null ? overrideVal : box?.querySelector("input")?.value);
+    if (!v) { showToast("请输入有效的选项名称", "err"); box?.querySelector("input")?.focus(); return; }
     if (key === "tag2" && formTag2Seg && TAG2_GROUPS[formTag2Seg]) {
       // 临时新增的二级标签归入当前分段，避免出现后找不到或选不中
       if (!TAG2_GROUPS[formTag2Seg].includes(v)) TAG2_GROUPS[formTag2Seg].push(v);
@@ -749,7 +765,7 @@
       ADDED._tag2Group[v] = formTag2Seg;
       try { localStorage.setItem(OPT_KEY, JSON.stringify(ADDED)); } catch (e) {}
     }
-    box.hidden = true;
+    if (box) box.hidden = true;
     const nextTag2 = key === "tag2" ? v : $("#ed_tag2").value;
     renderFormOptions(formTeam(), $("#ed_tag1").value, nextTag2);
     if (key === "team") {
@@ -760,11 +776,28 @@
     showToast("已新增选项「" + v + "」");
   }
 
+  // 上线日期：「待上线」即 launch 留空，与表格「上线时间待定」一致
+  function syncLaunchTbd() {
+    const btn = $("#ed_launch_tbd");
+    const tbd = !$("#ed_launch").value;
+    btn.classList.toggle("on", tbd);
+    btn.setAttribute("aria-pressed", String(tbd));
+  }
+  $("#ed_launch_tbd").addEventListener("click", () => {
+    const inp = $("#ed_launch");
+    if (!inp.value) { inp.focus(); return; } // 已是待上线，再点回到日期输入
+    inp.value = "";
+    syncLaunchTbd();
+    showToast("已设为待上线");
+  });
+  $("#ed_launch").addEventListener("change", syncLaunchTbd);
+
   function fillForm(x) {
     FIELDS.forEach(([dom, key]) => { $("#" + dom).value = x[key] || ""; });
     splitTeam(x.team).forEach(v => addOption("team", v));
     renderFormOptions(x.team, x.tag1, x.tag2);
-    ["team", "tag1", "tag2"].forEach(k => { $("#ed_" + k + "_add").hidden = true; });
+    ["team", "tag1", "tag2"].forEach(k => { const box = $("#ed_" + k + "_add"); if (box) box.hidden = true; });
+    syncLaunchTbd();
     $("#editTitle").textContent = x.id ? "编辑剧目" : "新增剧目";
     $("#ed_delete").style.display = x.id ? "" : "none";
     $("#ed_alias").readOnly = !!x.id; // 剧名是业务键，编辑时不可改
@@ -811,8 +844,10 @@
     b.classList.toggle("on", on);
     b.setAttribute("aria-pressed", String(on));
   });
-  $$("[data-open-add]").forEach(b => b.addEventListener("click", () => {
+  $$("[data-open-add]").forEach(b => b.addEventListener("click", e => {
+    if (b.dataset.openAdd === "tag2") { e.stopPropagation(); openFormTag2(); return; } // 二级标签统一走检索选择
     const box = $("#ed_" + b.dataset.openAdd + "_add");
+    if (!box) return;
     box.hidden = !box.hidden;
     if (!box.hidden) { const inp = box.querySelector("input"); inp.value = ""; inp.focus(); }
   }));

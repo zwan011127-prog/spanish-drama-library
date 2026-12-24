@@ -120,7 +120,12 @@
       <input type="hidden" id="ed_id" value="">
       <div class="form-grid">
         <label class="field span2"><span>剧名 <em>*</em></span><input id="ed_alias" type="text" required placeholder="必填，作为唯一标识"></label>
-        <label class="field"><span>上线时间</span><input id="ed_launch" type="date"></label>
+        <div class="field"><span>上线时间</span>
+          <div class="date-field">
+            <input id="ed_launch" type="date" aria-label="上线日期">
+            <button type="button" class="date-tbd" id="ed_launch_tbd" aria-pressed="false">待上线</button>
+          </div>
+        </div>
         <div class="field"><span>制作组 <small class="opt-hint">可多选</small></span>
           <div class="opt-chips" id="ed_team_chips" role="group" aria-label="制作组成员"></div>
           <div class="opt-inline" id="ed_team_add" hidden><input id="ed_team_new" type="text" placeholder="新成员名称"><button class="opt-add-b" type="button" data-add="team">添加</button></div>
@@ -146,9 +151,8 @@
               <button type="button" class="csel-btn" aria-haspopup="listbox" aria-expanded="false" aria-label="选择二级标签"><span class="csel-v">（空）</span><svg class="icon chev"><use href="#i-chev"/></svg></button>
               <div class="csel-panel" role="listbox"></div>
             </div>
-            <button class="opt-add-t" type="button" data-open-add="tag2" title="新增二级标签">＋</button>
+            <button class="opt-add-t" type="button" data-open-add="tag2" title="检索或新增二级标签">＋</button>
           </div>
-          <div class="opt-inline" id="ed_tag2_add" hidden><input id="ed_tag2_new" type="text" placeholder="新的二级标签"><button class="opt-add-b" type="button" data-add="tag2">添加</button></div>
         </div>
       </div>
       <div class="modal-foot">

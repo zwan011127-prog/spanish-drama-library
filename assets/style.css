@@ -259,6 +259,9 @@ main{padding-top:20px}
 .csel-hint{font-size:11px;color:var(--faint);margin:0 0 4px 2px;line-height:1.2}
 .csel-group{font-size:11px;font-weight:700;color:var(--gold-dk);letter-spacing:.5px;padding:7px 10px 3px;border-top:1px solid var(--line2);margin-top:3px}
 .csel-group:first-child{border-top:0;margin-top:0;padding-top:3px}
+.csel-new{display:flex;align-items:center;gap:6px;width:100%;margin:6px 0 2px;padding:7px 10px;border:1px dashed var(--gold);border-radius:3px;background:var(--cream);color:var(--accent);font-size:12.5px;font-weight:650;font-family:inherit;text-align:left;cursor:pointer}
+.csel-new:hover{background:var(--accent-soft);border-style:solid}
+.csel-new[hidden]{display:none}
 .csel-panel mark{background:var(--cream);color:var(--ink);border-radius:2px;padding:0 2px;font-weight:700}
 .csel-opt[hidden]{display:none}
 .csel-opt{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:8px 10px;border-radius:3px;font-size:13px;color:var(--ink2);cursor:pointer;white-space:nowrap;transition:background .14s var(--ease),color .14s var(--ease)}
@@ -373,6 +376,11 @@ body.modal-open{overflow:hidden}
 .opt-chip{height:24px;padding:0 10px;border:1px solid var(--line2);border-radius:3px;background:var(--card);color:var(--ink2);font-size:12px;font-family:inherit;cursor:pointer;transition:border-color .14s,background .14s,color .14s}
 .opt-chip:hover{border-color:var(--accent)}
 .opt-chip.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);font-weight:650;box-shadow:inset 0 0 0 1px rgba(218,187,93,.32)}
+.date-field{display:flex;gap:6px;align-items:stretch}
+.date-field input{flex:1;min-width:0}
+.date-tbd{height:36px;padding:0 10px;border:1px solid var(--line);border-radius:var(--r);background:var(--wash);font-size:12.5px;font-weight:650;color:var(--muted);font-family:inherit;white-space:nowrap;cursor:pointer;transition:border-color .16s var(--ease),background .16s var(--ease),color .16s var(--ease)}
+.date-tbd:hover{border-color:var(--accent);color:var(--accent)}
+.date-tbd.on{background:var(--accent-soft);border-color:var(--gold);color:var(--accent);box-shadow:inset 0 0 0 1px rgba(218,187,93,.45)}
 .opt-select{display:flex;gap:6px;align-items:stretch}
 .ed-csel{flex:1;min-width:0}
 .ed-csel .csel-btn{width:100%;height:36px;padding-right:30px}

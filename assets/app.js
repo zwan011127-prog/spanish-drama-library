@@ -254,10 +254,10 @@
     if (a < 0 || b < 0) return "flat";
     return b > a ? "up" : b < a ? "down" : "flat";
   };
-  const tagCell = v => {
+  const tagCell = (v, kind) => {
     const list = splitMulti(v);
     return list.length
-      ? `<span class="tag-list">${list.map(t => `<span class="tag">${esc(t)}</span>`).join("")}</span>`
+      ? `<span class="tag-list ${kind || ""}">${list.map(t => `<span class="tag">${esc(t)}</span>`).join("")}</span>`
       : `<span class="tag blank">—</span>`;
   };
 
@@ -294,7 +294,7 @@
       valOrPH(x.pay_mode), valOrPH(x.eps), valOrPH(x.dur), valOrPH(x.paywall),
       teamCell(x), valOrPH(x.work_days),
       gradeCell(x.g7), gradeCell(x.g30), changeCell(x),
-      tagCell(x.channel), tagCell(x.tag1), tagCell(x.tag2)
+      tagCell(x.channel, "ch"), tagCell(x.tag1, "t1"), tagCell(x.tag2, "t2")
     ];
     return `<tr style="--i:${i || 0}" data-id="${esc(x.id || "")}">` + cells.map((c, j) => `<td class="${COLS[j][1]}" ${COLW[j] ? `style="min-width:${COLW[j]}px"` : ""}>${c}</td>`).join("") + "</tr>";
   }

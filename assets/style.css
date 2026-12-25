@@ -338,22 +338,28 @@ tbody tr:hover td.sticky-col{background:var(--accent-wash)}
 .field .pw-preview .paywall-cell{margin:4px 0 2px 3px}
 
 thead tr.grp-summary{position:sticky;top:var(--headH,53px);z-index:4}
-/* 月份摘要条 · GitHub Primer 分组行语法：平涂浅底 + 上下 1px 实线 + 左侧 3px 亮边 */
-thead tr.grp-summary td{position:sticky;left:0;z-index:4;height:auto;padding:8px 18px;line-height:0;border-top:1px solid #E4D29B;border-bottom:1px solid #E4D29B;background:#FBF6E6;box-shadow:inset 3px 0 0 var(--gold)}
-/* 「上线时间待定」独立分组带：同构冷雾版本，暖/冷仅表达分组语义 */
+/* 月份摘要条 · 磨砂玻璃：半透明奶金底 + 背景模糊 + 暖金/浅蓝透射柔光 + 顶部高光 */
+thead tr.grp-summary td{position:sticky;left:0;z-index:4;height:auto;padding:8px 18px;line-height:0;border-top:1px solid rgba(218,187,93,.46);border-bottom:1px solid rgba(218,187,93,.46);
+  background:radial-gradient(150px 42px at 10% 50%,rgba(245,198,128,.24),transparent 74%),radial-gradient(190px 48px at 86% 50%,rgba(151,191,226,.18),transparent 76%),linear-gradient(90deg,rgba(255,255,255,.46),rgba(255,255,255,0) 48%),rgba(251,246,230,.62);
+  box-shadow:inset 3px 0 0 var(--gold),inset 0 1px 0 rgba(255,255,255,.96),inset 0 -1px 0 rgba(218,187,93,.24),0 2px 14px rgba(140,109,38,.09);
+  backdrop-filter:blur(16px) saturate(1.35);-webkit-backdrop-filter:blur(16px) saturate(1.35)}
+/* 「上线时间待定」独立分组带：同构冷雾玻璃版本，暖/冷仅表达分组语义 */
 tr.tbd-band{position:sticky;top:calc(var(--headH,53px) + var(--grpSumH,34px));z-index:4}
-tr.tbd-band td{position:sticky;left:0;z-index:4;height:auto;padding:8px 18px;line-height:0;border-top:1px solid #C6D3E8;border-bottom:1px solid #C6D3E8;background:#F4F7FC;box-shadow:inset 3px 0 0 var(--violet)}
-tbody tr.tbd-band:hover td{background:#F4F7FC}
+tr.tbd-band td{position:sticky;left:0;z-index:4;height:auto;padding:8px 18px;line-height:0;border-top:1px solid rgba(136,153,221,.42);border-bottom:1px solid rgba(136,153,221,.42);
+  background:radial-gradient(150px 42px at 10% 50%,rgba(136,153,221,.20),transparent 74%),linear-gradient(90deg,rgba(255,255,255,.44),rgba(255,255,255,0) 48%),rgba(244,247,252,.62);
+  box-shadow:inset 3px 0 0 var(--violet),inset 0 1px 0 rgba(255,255,255,.94),inset 0 -1px 0 rgba(136,153,221,.22),0 2px 14px rgba(18,48,165,.08);
+  backdrop-filter:blur(16px) saturate(1.35);-webkit-backdrop-filter:blur(16px) saturate(1.35)}
+tbody tr.tbd-band:hover td{background:radial-gradient(150px 42px at 10% 50%,rgba(136,153,221,.24),transparent 74%),linear-gradient(90deg,rgba(255,255,255,.44),rgba(255,255,255,0) 48%),rgba(244,247,252,.76)}
 tr.tbd-band.unstick{position:static}
-tr.tbd-band.unstick td{position:static;box-shadow:inset 3px 0 0 var(--violet)}
+tr.tbd-band.unstick td{position:static;box-shadow:inset 3px 0 0 var(--violet),inset 0 1px 0 rgba(255,255,255,.90)}
 tr.tbd-band .grp-bar{position:sticky;left:0}
 /* 分组摘要条：窄通栏，与表头底色拉开层次；按月份顺序并排展示「时间 + 数量」，悬停不变色 */
-.grp-list{position:sticky;left:0;display:flex;align-items:center;gap:20px;width:max-content;vertical-align:middle}
+.grp-list{position:sticky;left:0;z-index:1;display:flex;align-items:center;gap:20px;width:max-content;vertical-align:middle}
 .grp-bar{display:inline-flex;align-items:center;gap:10px;width:max-content;font-size:13px;font-weight:600;color:var(--ink2);letter-spacing:.3px;vertical-align:middle;line-height:1.15}
 .grp-bar::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--gold-dk);flex:none}
 /* 条头：深钴蓝等宽加粗 + 字距，与深钴墨无衬线正文明显区分 */
 .grp-bar .gm{font-family:var(--mono);color:var(--gold-dk);font-size:13px;font-weight:700;letter-spacing:.7px}
-.grp-bar .gc{font-size:11.5px;font-weight:700;color:#fff;background:var(--accent);padding:0 10px;line-height:1.3;border-radius:20px;font-family:var(--mono);letter-spacing:.25px}
+.grp-bar .gc{font-size:11.5px;font-weight:700;color:#fff;background:var(--accent);padding:0 10px;line-height:1.3;border-radius:20px;font-family:var(--mono);letter-spacing:.25px;box-shadow:inset 0 1px 0 rgba(255,255,255,.26),0 1px 5px rgba(18,48,165,.18)}
 /* 行内操作 */
 .name-cell{display:flex;align-items:center;gap:9px}
 .name-cell b{font-size:14px;font-weight:650;color:var(--ink)}

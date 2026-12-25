@@ -4,7 +4,7 @@
   const $ = s => document.querySelector(s);
   const $$ = s => Array.from(document.querySelectorAll(s));
   const esc = t => String(t == null ? "" : t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-  const PH = "<span class=\"ph\">待接入</span>";
+  const PH = "<span class=\"ph\" title=\"暂无数据，待补录\">待补</span>";
   const TBD = "上线时间待定";
 
   const D = window.DASH, M = D.meta;
@@ -183,7 +183,7 @@
     return { team: owners.join(","), vendor: vendors.join(",") };
   };
 
-  // 云端字段 → 前端行对象（占位字段保留空串，由单元格渲染成「待接入」）
+  // 云端字段 → 前端行对象（占位字段保留空串，由单元格渲染成弱化的「待补」）
   // 同时兼容本地 data.js 的字段名（paywall/workDays 等）
   const mapRow = r => {
     const t = splitLegacyTeam(r.team, r.vendor);
@@ -698,8 +698,8 @@
     rows.forEach(x => {
       const dirTxt = { up: "上升", down: "下降", flat: "" }[gradeDir(x)];
       const vals = [
-        x.alias, x.launch || "上线时间待定", x.pay_mode || "待接入", x.eps || "待接入", x.dur || "待接入", x.paywall || "待接入",
-        x.team || "待接入", x.work_days || "待接入", x.g7 || "待接入", x.g30 || "待接入", dirTxt || x.change_val || "待接入",
+        x.alias, x.launch || "上线时间待定", x.pay_mode || "待补", x.eps || "待补", x.dur || "待补", x.paywall || "待补",
+        x.team || "待补", x.work_days || "待补", x.g7 || "待补", x.g30 || "待补", dirTxt || x.change_val || "待补",
         x.channel, x.tag1, x.tag2, x.vendor || "", x.detail || ""
       ];
       lines.push(vals.map(escCsv).join(","));

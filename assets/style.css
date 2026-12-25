@@ -42,6 +42,7 @@
   --zhusha:#A85C54;       /* 陶土红 · 删除 / 警示 */
   --amber:#A88432;        /* 深琥珀 · 待定 */
   --amber-bg:#FBF3DE;     /* 奶杏底 */
+  --ph-ink:#A9B4C8;       /* 空值占位 · 弱灰蓝，退到信息最底层 */
   --tag1-bg:#FFF7E0;      /* 一级标签 · 清亮浅金底 */
   --tag1-line:#C49221;    /* 一级标签 · 利落琥珀描边 */
   --tag1-ink:#6B4B0E;     /* 一级标签 · 深琥珀文字 */
@@ -296,7 +297,8 @@ tbody td.sticky-col{position:sticky;left:0;background:var(--card);z-index:3;font
 tbody tr:hover td.sticky-col{background:var(--accent-wash)}
 /* 上线时间：无衬线半粗 + 等宽数字，深钴墨色，保证日期在浅底上依然锐利 */
 .mono{font-family:var(--font);font-size:13px;font-weight:600;letter-spacing:.2px;font-variant-numeric:tabular-nums;color:var(--ink)}
-.ph{color:var(--faint);font-size:12px;background:var(--wash);border:1px solid var(--line2);padding:3px 9px;border-radius:3px;white-space:nowrap}
+/* 空值占位：纯文字弱化，不用胶囊底色描边，避免大片灰块抢走主信息 */
+.ph{color:var(--ph-ink);font-size:11.5px;font-weight:400;letter-spacing:.5px;white-space:nowrap;cursor:help}
 .tag{display:inline-block;font-size:13px;color:var(--ink2)}
 .tag.blank{color:var(--faint)}
 .tag-list{display:flex;flex-direction:column;align-items:flex-start;gap:3px}

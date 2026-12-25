@@ -314,11 +314,14 @@
     return `<span class="chg ${d}">${d === "up" ? "↑ 上升" : "↓ 下降"}</span>${raw}`;
   };
 
+  // 上线时间前置日历图标：加强日期语义，与文案同属一个轻薄 tag
+  const CAL_IC = '<svg class="date-ic" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3.5" width="12" height="10.5" rx="2"/><path d="M5 2v3M11 2v3M2 7h12"/></svg>';
+
   function rowHtml(x, i) {
     const canEdit = !!x.id; // 云端记录才有 id
     const cells = [
       `<span class="name-cell"><b>${esc(x.alias)}</b>${hasDraft(x.id) ? `<span class="draft-mark" title="有未保存的草稿">草稿</span>` : ""}${detailLink(x.detail)}${canEdit ? editBtn(x.id, x.alias) : ""}</span>`,
-      x.launch ? `<span class="mono">${esc(x.launch)}</span>` : `<span class="tbd-date">上线时间待定</span>`,
+      x.launch ? `<span class="mono">${CAL_IC}${esc(x.launch)}</span>` : `<span class="tbd-date">${CAL_IC}上线时间待定</span>`,
       valTyped(x.pay_mode, "code"), valTyped(x.eps), valTyped(x.dur), paywallHtml(x.paywall),
       teamCell(x), valTyped(x.work_days),
       gradeCell(x.g7), gradeCell(x.g30), changeCell(x),

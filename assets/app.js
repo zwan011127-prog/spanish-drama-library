@@ -564,17 +564,23 @@
     syncTbdSticky();
   }
 
-  /* ---------- 「上线时间待定」分组带吸顶：滚过本组后取消 sticky，避免与摘要条重叠 ---------- */
+  /* ---------- 摘要条吸顶态：吸顶时凝实底色防透字；「待定」带滚过本组后取消 sticky ---------- */
   function syncTbdSticky() {
     const frame = $(".table-frame");
-    const tb = $("#libTbl tbody.tbd-grp");
-    if (!frame || !tb) return;
-    const band = tb.querySelector("tr.tbd-band");
-    if (!band) return;
+    if (!frame) return;
     const headH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--headH")) || 53;
     const sumH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--grpSumH")) || 34;
-    const line = frame.getBoundingClientRect().top + headH + sumH + 2;
-    band.classList.toggle("unstick", tb.getBoundingClientRect().bottom <= line);
+    const frameTop = frame.getBoundingClientRect().top;
+    const sum = $("#libTbl tr.grp-summary");
+    if (sum) sum.classList.toggle("stuck", sum.getBoundingClientRect().top <= frameTop + headH + 2);
+    const tb = $("#libTbl tbody.tbd-grp");
+    if (!tb) return;
+    const band = tb.querySelector("tr.tbd-band");
+    if (!band) return;
+    const line = frameTop + headH + sumH + 2;
+    const unstick = tb.getBoundingClientRect().bottom <= line;
+    band.classList.toggle("unstick", unstick);
+    band.classList.toggle("stuck", !unstick && band.getBoundingClientRect().top <= line + 2);
   }
   $(".table-frame").addEventListener("scroll", syncTbdSticky, { passive: true });
   window.addEventListener("resize", syncTbdSticky);

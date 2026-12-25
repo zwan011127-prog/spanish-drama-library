@@ -125,7 +125,6 @@ tbody tr{animation:rowIn .34s var(--ease) both;animation-delay:min(calc(var(--i,
 .mark .icon{width:20px;height:20px;stroke-width:1.6}
 .brand-txt{display:flex;flex-direction:column}
 .eyebrow{font-family:var(--mono);font-size:10px;letter-spacing:2.2px;color:var(--gold-dk);margin-bottom:2px;text-transform:uppercase}
-.brand-sub{margin-left:10px;padding-left:10px;border-left:1px solid var(--line2);letter-spacing:1.6px;color:var(--faint)}
 h1{margin:0;font-family:var(--serif);font-size:30px;line-height:1.12;letter-spacing:1.4px;font-weight:600;color:var(--ink)}
 
 /* ===== shell ===== */
@@ -408,7 +407,6 @@ tr:hover .name-cell .detail-go,tr:hover .name-cell .row-acts,.name-cell:focus-wi
   .topbar-in,.shell{padding-left:20px;padding-right:20px}
   .mark{width:32px;height:32px}
   .mark .icon{width:18px;height:18px}
-  .brand-sub{display:none}
   h1{font-size:26px}
   .head-band{flex-direction:column}
   .head-baseline{width:auto;border-right:0;border-bottom:1px solid var(--line2)}

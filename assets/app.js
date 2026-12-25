@@ -8,6 +8,12 @@
   const TBD = "上线时间待定";
 
   const D = window.DASH, M = D.meta;
+  // 基准日始终取当天本地日期，跨天自动刷新，不依赖离线数据里的固定值
+  const todayStr = () => {
+    const d = new Date();
+    return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, "0"), String(d.getDate()).padStart(2, "0")].join("-");
+  };
+  M.now = todayStr();
 
   /* ---------- 固定选项清单：assets/options.js + 本机临时新增 ---------- */
   /* ---------- 未提交草稿：按剧目存本机，中途退出自动保留 ---------- */
@@ -519,18 +525,25 @@
   }
   ["f_team", "f_vendor", "f_channel", "f_tag1", "f_tag2"].forEach(id => buildCsel($("#" + id)));
 
-  $("#nowMeta").textContent = M.now;
-
-  // 统计条：按上线日期与基准日归类
-  const cnt = {
-    upcoming: LIB.filter(x => !x.launch || x.launch > M.now).length,
-    launched: LIB.filter(x => x.launch && x.launch <= M.now).length
-  };
-  $("#statStrip").innerHTML = [
-    [LIB.length, "在库剧目", "TOTAL"],
-    [cnt.upcoming, "待上线", "UPCOMING"],
-    [cnt.launched, "已上线", "LAUNCHED"]
-  ].map((s, i) => `<div class="stat"><span class="stat-v">${s[0]}</span><span class="stat-l">${s[1]}<small>${s[2]}</small></span></div>`).join("");
+  // 基准日与统计条：始终按当天时间归类，跨天自动刷新
+  function renderBaseline() {
+    M.now = todayStr();
+    $("#nowMeta").textContent = M.now;
+    const cnt = {
+      upcoming: LIB.filter(x => !x.launch || x.launch > M.now).length,
+      launched: LIB.filter(x => x.launch && x.launch <= M.now).length
+    };
+    $("#statStrip").innerHTML = [
+      [LIB.length, "在库剧目", "TOTAL"],
+      [cnt.upcoming, "待上线", "UPCOMING"],
+      [cnt.launched, "已上线", "LAUNCHED"]
+    ].map((s, i) => `<div class="stat"><span class="stat-v">${s[0]}</span><span class="stat-l">${s[1]}<small>${s[2]}</small></span></div>`).join("");
+  }
+  renderBaseline();
+  let lastDay = M.now;
+  const checkDay = () => { const t = todayStr(); if (t !== lastDay) { lastDay = t; renderBaseline(); } };
+  setInterval(checkDay, 60000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) checkDay(); });
 
   /* ---------- 渲染 ---------- */
   function render() {
@@ -769,7 +782,7 @@
     const blob = new Blob(["\ufeff" + lines.join("\n")], { type: "text/csv;charset=utf-8" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = "剧目库_" + M.now + ".csv";
+    a.download = "剧目库_" + todayStr() + ".csv";
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   });
@@ -789,14 +802,7 @@
       if (data && data.length) {
         LIB = data.map(mapRow);
         buildFilters();
-        // 统计条按新数据更新
-        const cnt = {
-          upcoming: LIB.filter(x => !x.launch || x.launch > M.now).length,
-          launched: LIB.filter(x => x.launch && x.launch <= M.now).length
-        };
-        $("#statStrip").innerHTML = [
-          [LIB.length, "在库剧目", "TOTAL"], [cnt.upcoming, "待上线", "UPCOMING"], [cnt.launched, "已上线", "LAUNCHED"]
-        ].map((s, i) => `<div class="stat"><span class="stat-v">${s[0]}</span><span class="stat-l">${s[1]}<small>${s[2]}</small></span></div>`).join("");
+        renderBaseline();
         setCloudStatus("云端已连接 · 实时同步", "on");
       } else {
         setCloudStatus("云端已连接 · 空库", "on");

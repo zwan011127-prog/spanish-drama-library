@@ -573,7 +573,7 @@
     if (!band) return;
     const headH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--headH")) || 53;
     const sumH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--grpSumH")) || 34;
-    const line = frame.getBoundingClientRect().top + headH + sumH + 1;
+    const line = frame.getBoundingClientRect().top + headH + sumH + 2;
     band.classList.toggle("unstick", tb.getBoundingClientRect().bottom <= line);
   }
   $(".table-frame").addEventListener("scroll", syncTbdSticky, { passive: true });

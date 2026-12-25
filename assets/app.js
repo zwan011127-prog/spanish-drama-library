@@ -314,8 +314,8 @@
     return `<span class="chg ${d}">${d === "up" ? "↑ 上升" : "↓ 下降"}</span>${raw}`;
   };
 
-  // 上线时间前置日历图标：加强日期语义，与文案同属一个轻薄 tag
-  const CAL_IC = '<svg class="date-ic" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3.5" width="12" height="10.5" rx="2"/><path d="M5 2v3M11 2v3M2 7h12"/></svg>';
+  // 上线时间前置日历图标：珊瑚红页眉 + 浅灰轮廓，呼应参考样式，与文案同属一个轻薄 tag
+  const CAL_IC = '<svg class="date-ic" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11.5" rx="2" fill="#FFFDF8" stroke="#A8A49B" stroke-width="1"/><path d="M3.5 2.5h9a2 2 0 0 1 2 2V6h-13V4.5a2 2 0 0 1 2-2Z" fill="#E85A3A"/><path d="M5 1.5v2.5M11 1.5v2.5" stroke="#8C8880" stroke-width="1.2" stroke-linecap="round"/><g fill="#9A968D"><circle cx="5" cy="8.8" r=".65"/><circle cx="8" cy="8.8" r=".65"/><circle cx="11" cy="8.8" r=".65"/><circle cx="5" cy="11.2" r=".65"/><circle cx="8" cy="11.2" r=".65"/><circle cx="11" cy="11.2" r=".65"/></g></svg>';
 
   function rowHtml(x, i) {
     const canEdit = !!x.id; // 云端记录才有 id

@@ -294,8 +294,8 @@ tbody td.center .team-cell{justify-content:center;margin-left:auto;margin-right:
 tbody td.center .tag-list{align-items:center}
 tbody tr{transition:background .14s var(--ease)}
 tbody tr:hover td{background:var(--accent-wash)}
-/* 剧名列：按 15 个全角字符（含标点）×14px + 紧凑内边距定宽，不被表格自动拉伸 */
-thead th.sticky-col,tbody td.sticky-col{width:226px;min-width:226px;max-width:226px;padding-left:8px;padding-right:8px}
+/* 剧名列：主键列遵循经典数据表格留白（左 18px > 普通列 14px），内容宽仍锁定 15 个全角字符 ×14px = 210px */
+thead th.sticky-col,tbody td.sticky-col{width:242px;min-width:242px;max-width:242px;padding-left:18px;padding-right:14px}
 tbody td.sticky-col{position:sticky;left:0;background:var(--card);z-index:3;font-weight:650;color:var(--ink);box-shadow:1px 0 0 var(--line)}
 tbody tr:hover td.sticky-col{background:var(--accent-wash)}
 /* 上线时间列：日历前置图标 + 低饱和浅底 + 深金墨 Cambria 700 日期，轻薄垂直居中、无重阴影 */

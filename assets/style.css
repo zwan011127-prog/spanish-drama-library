@@ -296,9 +296,12 @@ tbody tr:hover td{background:var(--accent-wash)}
 tbody td.sticky-col{position:sticky;left:0;background:var(--card);z-index:3;font-weight:650;color:var(--ink);box-shadow:1px 0 0 var(--line)}
 tbody tr:hover td.sticky-col{background:var(--accent-wash)}
 /* 上线时间：无衬线半粗 + 等宽数字，深钴墨色，保证日期在浅底上依然锐利 */
-/* 上线时间列：单层浅金底，与付费模式浅钴底呼应；无描边无阴影，日期与「上线时间待定」共用 */
-.mono,.tbd-date{display:inline-block;padding:2px 8px;border-radius:3px;background:var(--amber-bg);color:var(--gold-dk);font-size:13.5px;font-weight:600;white-space:nowrap}
+/* 上线时间列：极简白底细线 tag + 暖金小点，日期实心点 / 待定空心点，克制且主次分明 */
+.mono,.tbd-date{display:inline-flex;align-items:center;gap:6px;padding:2px 9px;border-radius:5px;background:#fff;border:1px solid #E2E8F3;color:var(--ink);font-size:12.5px;font-weight:600;line-height:1.4;white-space:nowrap}
+.mono::before,.tbd-date::before{content:"";width:5px;height:5px;border-radius:50%;background:#C99A2E;flex:none}
 .mono{font-family:var(--font);letter-spacing:.2px;font-variant-numeric:tabular-nums}
+.tbd-date{color:var(--muted)}
+.tbd-date::before{background:transparent;border:1px solid #C2CCE0}
 /* 表内信息分层：数值主体 / 单位 / 模式代号，各有独立字形，避免一整片同字号同色 */
 .v-num{font-size:13.5px;font-weight:650;color:var(--ink);font-variant-numeric:tabular-nums;letter-spacing:.1px}
 .v-unit{margin-left:2px;font-size:11px;font-weight:500;color:var(--muted)}
@@ -361,7 +364,6 @@ tr:hover .row-acts,.row-acts:focus-within{opacity:1}
 .row-act:hover{background:var(--amber-bg);color:var(--gold-dk);border-color:var(--gold)}
 .row-act.danger:hover{background:#F9E6E3;color:var(--zhusha);border-color:var(--zhusha)}
 .row-act:active{transform:scale(.88)}
-.tbd-date{font-family:var(--font);white-space:nowrap}
 .empty{padding:48px 20px;text-align:center;color:var(--muted);font-size:14px}
 .empty b{display:block;font-family:var(--serif);font-size:20px;color:var(--ink);margin-bottom:8px}
 

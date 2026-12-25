@@ -305,8 +305,8 @@
     const cls = s.toUpperCase().startsWith("S") ? "hi" : s.toUpperCase().startsWith("A") ? "mid" : "low";
     return `<span class="grade ${cls}">${esc(s)}</span>`;
   };
-  const editBtn = (id, alias) => `<span class="row-acts"><button class="row-act" type="button" data-act="edit" data-id="${esc(id || "")}" title="编辑" aria-label="编辑${esc(alias)}"><svg class="icon"><use href="#i-edit"/></svg></button><button class="row-act danger" type="button" data-act="del" data-id="${esc(id || "")}" title="删除" aria-label="删除${esc(alias)}"><svg class="icon"><use href="#i-trash"/></svg></button></span>`;
-  const detailLink = v => v ? `<a class="detail-go" href="${esc(v)}" target="_blank" rel="noopener noreferrer" title="查看详细数据" aria-label="查看详细数据"><svg class="icon"><use href="#i-ext"/></svg></a>` : "";
+  const editBtn = (id, alias) => `<span class="row-acts"><button class="row-act" type="button" data-act="edit" data-id="${esc(id || "")}" title="编辑" aria-label="编辑${esc(alias)}"><svg class="icon" viewBox="0 0 24 24"><use href="#i-edit"/></svg></button><button class="row-act danger" type="button" data-act="del" data-id="${esc(id || "")}" title="删除" aria-label="删除${esc(alias)}"><svg class="icon" viewBox="0 0 24 24"><use href="#i-trash"/></svg></button></span>`;
+  const detailLink = v => v ? `<a class="detail-go" href="${esc(v)}" target="_blank" rel="noopener noreferrer" title="查看详细数据" aria-label="查看详细数据"><svg class="icon" viewBox="0 0 24 24"><use href="#i-ext"/></svg></a>` : "";
   const changeCell = x => {
     const d = gradeDir(x);
     if (d === "flat") return PH;

@@ -262,6 +262,16 @@
   };
 
   const valOrPH = v => v ? esc(v) : PH;
+  // 数值/单位分层：数字主体加重、单位缩小退后；付费模式走独立的代号胶囊
+  const metricHtml = v => {
+    const s = String(v).trim();
+    const m = s.match(/^([\d.,]+)(.*)$/);
+    if (!m) return `<span class="v-text">${esc(s)}</span>`;
+    return `<span class="v-num">${esc(m[1])}</span>` + (m[2] ? `<span class="v-unit">${esc(m[2])}</span>` : "");
+  };
+  const valTyped = (v, kind) => v
+    ? (kind === "code" ? `<span class="v-code">${esc(String(v).trim())}</span>` : metricHtml(v))
+    : PH;
   // 付费卡点：把「一卡8集结尾；二卡14集结尾；三卡23集结尾」拆成竖向时间轴，按卡序一眼看清每道卡点
   const paywallSegments = v => {
     const raw = String(v || "").trim();
@@ -309,8 +319,8 @@
     const cells = [
       `<span class="name-cell"><b>${esc(x.alias)}</b>${hasDraft(x.id) ? `<span class="draft-mark" title="有未保存的草稿">草稿</span>` : ""}${detailLink(x.detail)}${canEdit ? editBtn(x.id, x.alias) : ""}</span>`,
       x.launch ? `<span class="mono">${esc(x.launch)}</span>` : `<span class="tbd-date">上线时间待定</span>`,
-      valOrPH(x.pay_mode), valOrPH(x.eps), valOrPH(x.dur), paywallHtml(x.paywall),
-      teamCell(x), valOrPH(x.work_days),
+      valTyped(x.pay_mode, "code"), valTyped(x.eps), valTyped(x.dur), paywallHtml(x.paywall),
+      teamCell(x), valTyped(x.work_days),
       gradeCell(x.g7), gradeCell(x.g30), changeCell(x),
       tagCell(x.channel, "ch"), tagCell(x.tag1, "t1"), tagCell(x.tag2, "t2")
     ];

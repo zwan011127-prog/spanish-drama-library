@@ -206,11 +206,11 @@ main{padding-top:20px}
 .focus-seg.active .fs-b.on:hover{background:var(--accent);color:#fff}
 
 /* 表格内：评级徽章 / 等级变化 / 详情跳转 */
-.grade{display:inline-block;font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:.3px;padding:2px 7px;border-radius:3px}
+.grade{display:inline-block;font-family:var(--mono);font-size:12.5px;font-weight:700;letter-spacing:.3px;padding:2px 7px;border-radius:3px}
 .grade.hi{background:var(--amber-bg);color:var(--gold-dk);box-shadow:inset 0 0 0 1px rgba(218,187,93,.42)}
 .grade.mid{background:var(--blue-bg);color:var(--ink)}
 .grade.low{background:#EEF1F8;color:var(--olive)}
-.chg{display:inline-flex;align-items:center;gap:3px;font-size:12.5px;font-weight:700;font-family:var(--mono)}
+.chg{display:inline-flex;align-items:center;gap:3px;font-size:13px;font-weight:700;font-family:var(--mono)}
 .chg.up{color:var(--green)}
 .chg.down{color:var(--red)}
 .chg-raw{color:var(--faint);font-weight:400;font-size:12px}
@@ -283,7 +283,7 @@ main{padding-top:20px}
 .table-frame{position:sticky;top:0;z-index:1;margin-top:30px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh-2),var(--edge);overflow:auto;max-height:calc(100vh - 32px)}
 table{border-collapse:separate;border-spacing:0;width:100%;min-width:1480px;font-size:13.5px}
 /* 表头：无衬线加粗 + 深钴蓝墨 + 适中字距，比正文小一号但一眼可辨 */
-thead th{position:sticky;top:0;z-index:5;background:var(--cibai);border-bottom:1.5px solid var(--line);border-right:1px solid var(--line2);padding:11px 14px;text-align:left;font-family:var(--font);font-size:12.5px;font-weight:700;color:var(--ink);white-space:nowrap;letter-spacing:.85px;text-transform:uppercase;box-shadow:inset 0 1px 0 rgba(255,255,255,.8)}
+thead th{position:sticky;top:0;z-index:5;background:var(--cibai);border-bottom:1.5px solid var(--line);border-right:1px solid var(--line2);padding:11px 14px;text-align:left;font-family:var(--font);font-size:11.5px;font-weight:650;color:var(--muted);white-space:nowrap;letter-spacing:1.2px;text-transform:uppercase;box-shadow:inset 0 1px 0 rgba(255,255,255,.8),inset 0 -2px 0 rgba(218,187,93,.42)}
 thead th.sticky-col{left:0;z-index:7}
 /* 正文：无衬线 13.5px 深钴调浅，剧名加粗深钴，日期数值等宽退后 */
 tbody td{padding:8px 14px;border-bottom:1px solid var(--line2);border-right:1px solid var(--line2);vertical-align:middle;color:var(--ink2);white-space:nowrap;height:40px}
@@ -297,6 +297,11 @@ tbody td.sticky-col{position:sticky;left:0;background:var(--card);z-index:3;font
 tbody tr:hover td.sticky-col{background:var(--accent-wash)}
 /* 上线时间：无衬线半粗 + 等宽数字，深钴墨色，保证日期在浅底上依然锐利 */
 .mono{font-family:var(--font);font-size:13px;font-weight:600;letter-spacing:.2px;font-variant-numeric:tabular-nums;color:var(--ink)}
+/* 表内信息分层：数值主体 / 单位 / 模式代号，各有独立字形，避免一整片同字号同色 */
+.v-num{font-size:13.5px;font-weight:650;color:var(--ink);font-variant-numeric:tabular-nums;letter-spacing:.1px}
+.v-unit{margin-left:2px;font-size:11px;font-weight:500;color:var(--muted)}
+.v-text{font-size:13px;font-weight:550;color:var(--ink)}
+.v-code{display:inline-block;font-family:var(--mono);font-size:11.5px;font-weight:700;letter-spacing:.7px;color:var(--accent);background:var(--accent-soft);border:1px solid rgba(18,48,165,.16);padding:2px 7px;border-radius:3px;white-space:nowrap}
 /* 空值占位：纯文字弱化，不用胶囊底色描边，避免大片灰块抢走主信息 */
 .ph{color:var(--ph-ink);font-size:11.5px;font-weight:400;letter-spacing:.5px;white-space:nowrap;cursor:help}
 .tag{display:inline-block;font-size:13px;color:var(--ink2)}
@@ -312,7 +317,7 @@ tbody tr:hover td.sticky-col{background:var(--accent-wash)}
 .team-badge.in{background:var(--accent-soft);color:var(--accent);border:1px solid rgba(18,48,165,.22);box-shadow:inset 0 0 0 1px rgba(218,187,93,.25)}
 .team-badge.out{background:var(--cream);color:var(--gold-dk);border:1px solid rgba(218,187,93,.62)}
 .vendor-list{display:inline-flex;flex-wrap:wrap;gap:2px 6px;align-items:center}
-.vendor-name{font-size:12px;color:var(--muted);white-space:nowrap}
+.vendor-name{font-size:12px;color:var(--ink2);font-weight:600;white-space:nowrap}
 .vendor-name+.vendor-name::before{content:"、";margin-right:6px;color:var(--faint)}
 /* 付费卡点：竖向时间轴 —— 金标卡序在上 + 钴蓝集数在下，去掉色块外框，只留细轨与节点 */
 .paywall-cell{position:relative;display:inline-flex;flex-direction:column;align-items:stretch;gap:6px;padding:0 6px 0 15px;max-width:100%;vertical-align:middle}
@@ -320,8 +325,8 @@ tbody tr:hover td.sticky-col{background:var(--accent-wash)}
 .pw-seg{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:0;line-height:1.15}
 .pw-seg::before{content:"";position:absolute;left:-14px;top:4px;width:7px;height:7px;border-radius:50%;background:var(--card);border:1.5px solid #9AAFD4;box-shadow:0 0 0 2px var(--card)}
 .pw-seg:first-child::before{background:var(--gold);border-color:var(--gold-dk);box-shadow:0 0 0 2px var(--card),0 0 0 3.5px rgba(218,187,93,.28)}
-.pw-k{font-size:10px;font-weight:700;color:var(--gold-dk);letter-spacing:.6px;white-space:nowrap}
-.pw-v{font-size:12px;font-weight:700;color:var(--ink);font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.pw-k{font-size:10.5px;font-weight:700;color:var(--gold-dk);letter-spacing:.6px;white-space:nowrap}
+.pw-v{font-size:12.5px;font-weight:700;color:var(--ink);font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
 .pw-plain{color:var(--ink2);font-family:var(--mono);font-size:12px}
 .field .pw-preview{display:flex;flex-wrap:wrap;align-items:flex-start}
 .field .pw-preview:empty{display:none}

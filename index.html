@@ -125,7 +125,7 @@
     <form id="editForm" class="modal-body">
       <input type="hidden" id="ed_id" value="">
       <div class="form-grid">
-        <label class="field span2"><span>剧名 <em>*</em></span><input id="ed_alias" type="text" required placeholder="必填，剧目名称"></label>
+        <label class="field span2"><span>剧名 <em>*</em><small class="opt-hint">最多 15 个字符（含标点）</small></span><input id="ed_alias" type="text" required maxlength="15" placeholder="必填，剧目名称，最多 15 个字符"></label>
         <label class="field span2"><span>外语剧名 <small class="opt-hint">选填 · 中文 / 外语均可检索</small></span><input id="ed_foreign_title" type="text" placeholder="如西语原名，中外语检索自动关联本剧"></label>
         <div class="field"><span>上线时间</span>
           <div class="date-field">

@@ -236,7 +236,7 @@
     ["制作组", "center"], ["实际工期", "center"], ["7日评级", "center"], ["30日评级", "center"], ["变化", "center"],
     ["频道", "center"], ["一级标签", "center"], ["二级标签", "center"]
   ];
-  const COLW = [180, 106, 92, 64, 64, 102, 122, 84, 86, 86, 86, 74, 100, 138];
+  const COLW = [226, 106, 92, 64, 64, 102, 122, 84, 86, 86, 86, 74, 100, 138];
 
   /* ---------- 单元格渲染 ---------- */
   // 评级分级：S+ > S > A > B > C，用于等级变化判定
@@ -322,7 +322,7 @@
   function rowHtml(x, i) {
     const canEdit = !!x.id; // 云端记录才有 id
     const cells = [
-      `<span class="name-cell"><span class="name-txt"><b>${esc(x.alias)}</b>${x.foreign_title ? `<span class="name-foreign" title="${esc(x.foreign_title)}">${esc(x.foreign_title)}</span>` : ""}</span>${hasDraft(x.id) ? `<span class="draft-mark" title="有未保存的草稿">草稿</span>` : ""}${detailLink(x.detail)}${canEdit ? editBtn(x.id, x.alias) : ""}</span>`,
+      `<span class="name-cell"><span class="name-txt"><b title="${esc(x.alias)}">${esc(x.alias)}</b>${x.foreign_title ? `<span class="name-foreign" title="${esc(x.foreign_title)}">${esc(x.foreign_title)}</span>` : ""}</span>${hasDraft(x.id) ? `<span class="draft-mark" title="有未保存的草稿">草稿</span>` : ""}${detailLink(x.detail)}${canEdit ? editBtn(x.id, x.alias) : ""}</span>`,
       x.launch ? `<span class="mono">${CAL_IC}${esc(x.launch)}</span>` : `<span class="tbd-date">${CAL_IC}上线时间待定</span>`,
       valTyped(x.pay_mode, "code"), valTyped(x.eps), valTyped(x.dur), paywallHtml(x.paywall),
       teamCell(x), valTyped(x.work_days),
@@ -1021,6 +1021,11 @@
     showToast("已设为待上线");
   });
   $("#ed_launch").addEventListener("change", () => syncLaunchTbd());
+  // 剧名上限 15 个字符（含标点），按 Unicode 码点计数，兼容粘贴/输入法
+  $("#ed_alias").addEventListener("input", e => {
+    const el = e.target, chars = [...el.value];
+    if (chars.length > 15) { el.value = chars.slice(0, 15).join(""); scheduleDraftSave(); }
+  });
 
   const syncPaywallPreview = () => {
     const box = $("#ed_paywall_preview");
@@ -1051,7 +1056,7 @@
       const v = (key === "vendor" || key === "tag1" || key === "tag2")
         ? [...el.selectedOptions].map(o => o.value).filter(Boolean).join(",")
         : el.value.trim();
-      payload[key] = (key === "alias") ? v : (v === "" ? null : v);
+      payload[key] = (key === "alias") ? [...v].slice(0, 15).join("") : (v === "" ? null : v);
     });
     payload.team = formTeam() || null;
     return payload;

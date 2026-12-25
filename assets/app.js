@@ -224,6 +224,16 @@
         const k = norm(p.kw);
         rows = rows.filter(x => norm(x.alias).includes(k) || norm(x.foreign_title).includes(k) || norm(x.ip).includes(k));
       }
+      // 上线时间升序：时间早的在前，待定（空日期）排最后；同日期按 id 保持稳定
+      rows.sort((a, b) => {
+        const la = a.launch || "", lb = b.launch || "";
+        if (la !== lb) {
+          if (!la) return 1;
+          if (!lb) return -1;
+          return la < lb ? -1 : 1;
+        }
+        return (Number(a.id) || 0) - (Number(b.id) || 0);
+      });
       return { total: rows.length, data: rows };
     }
   };

@@ -992,23 +992,35 @@
     scheduleDraftSave();
   }
 
-  // 上线日期：「待上线」即 launch 留空，与表格「上线时间待定」一致
-  function syncLaunchTbd() {
+  // 上线日期：「待上线」即 launch 留空，与表格「上线时间待定」一致；此时左侧日期栏完全锁定
+  function syncLaunchTbd(mode) {
     const btn = $("#ed_launch_tbd");
     const inp = $("#ed_launch");
-    const tbd = !inp.value;
+    const field = inp.closest(".date-field");
+    field.dataset.mode = (mode === "tbd" || mode === "date") ? mode : (inp.value ? "date" : "tbd");
+    const tbd = field.dataset.mode === "tbd";
     btn.classList.toggle("on", tbd);
     btn.setAttribute("aria-pressed", String(tbd));
-    inp.closest(".date-field").classList.toggle("is-tbd", tbd);
+    btn.setAttribute("aria-label", tbd ? "关闭待上线状态，选择具体上线日期" : "设为待上线");
+    btn.title = tbd ? "关闭待上线状态，选择具体上线日期" : "点击设为待上线";
+    inp.disabled = tbd; // 禁用原生日期框：不聚焦、不输入、不弹日历
+    field.classList.toggle("is-tbd", tbd);
   }
   $("#ed_launch_tbd").addEventListener("click", () => {
     const inp = $("#ed_launch");
-    if (!inp.value) { inp.focus(); try { inp.showPicker?.(); } catch (e) {} return; } // 已是待上线，再点唤出日期选择
+    if ($("#ed_launch_tbd").classList.contains("on")) { // 右侧「×」：关闭待上线状态并唤出日期选择
+      syncLaunchTbd("date");
+      inp.focus();
+      try { inp.showPicker?.(); } catch (e) {}
+      scheduleDraftSave();
+      return;
+    }
     inp.value = "";
-    syncLaunchTbd();
+    syncLaunchTbd("tbd");
+    scheduleDraftSave();
     showToast("已设为待上线");
   });
-  $("#ed_launch").addEventListener("change", syncLaunchTbd);
+  $("#ed_launch").addEventListener("change", () => syncLaunchTbd());
 
   const syncPaywallPreview = () => {
     const box = $("#ed_paywall_preview");

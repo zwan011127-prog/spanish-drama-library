@@ -163,9 +163,14 @@
     return out;
   }
 
-  /* ---------- 云服务：team-shared 剧目库，公开读写 ---------- */
+  /* ---------- 云服务：team-shared 剧目库，公开读写 ----------
+     在 Cloudflare Pages（含自定义域名）下走同源 /.cloud 代理，规避云端应用的 Origin 白名单限制；
+     在原 WorkBuddy 分享域名与本地预览下直连云端。 */
+  const CLOUD_ORIGIN = (location.hostname === "drama-library-85735.app.workbuddy.host" ||
+    location.hostname === "localhost" || location.hostname === "127.0.0.1" || location.protocol === "file:")
+    ? "https://drama-library-85735.app.workbuddy.host" : location.origin;
   const CFG = {
-    endpoint: "https://drama-library-85735.app.workbuddy.host",
+    endpoint: CLOUD_ORIGIN,
     oauthRelayBaseUrl: "https://www.workbuddy.cn/v2/as/genie-baas/oauth",
     publishableKey: "wbpk_eP4yeqfFCrB9aaAexL6R2H_R4FRVh016lJOFm5T9ZP2A5lcmGkBPl8U"
   };

@@ -282,22 +282,12 @@ main{padding-top:20px}
 
 /* table —— 三级字体层级：表头（醒目字段标签）/ 条头（分组锚点）/ 正文（阅读主体） */
 .table-frame{position:sticky;top:0;z-index:1;margin-top:30px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh-2),var(--edge);overflow:auto;max-height:calc(100vh - 32px)}
-/* 横向滚动条加粗显眼，悬停增强；配合右缘悬浮箭头与拖拽平移，无需拖到底部 */
+/* 横向滚动条加粗显眼；主交互为按住表格左右拖拽平移 */
 .table-frame::-webkit-scrollbar:horizontal{height:12px}
 .table-frame::-webkit-scrollbar:vertical{width:10px}
 .table-frame::-webkit-scrollbar-track{background:#F3F5FA;border-radius:99px}
 .table-frame::-webkit-scrollbar-thumb{background:linear-gradient(90deg,rgba(218,187,93,.72),rgba(151,191,226,.72));border-radius:99px;border:2px solid #F3F5FA}
 .table-frame::-webkit-scrollbar-thumb:hover{background:linear-gradient(90deg,var(--gold),var(--accent))}
-/* 右缘常驻横向浏览箭头：垂直居中吸在表格右边缘，不占布局、不随纵向滚动消失 */
-.pan-nav{position:fixed;z-index:9;right:0;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:6px;opacity:0;transition:opacity .18s var(--ease)}
-.pan-btn{width:30px;height:38px;display:grid;place-items:center;border:1px solid rgba(218,187,93,.45);border-radius:8px 0 0 8px;background:rgba(253,249,238,.90);backdrop-filter:blur(10px) saturate(1.4);-webkit-backdrop-filter:blur(10px) saturate(1.4);color:var(--accent);font-size:0;line-height:1;font-family:inherit;cursor:pointer;box-shadow:-3px 0 12px rgba(18,48,165,.11),inset 0 1px 0 rgba(255,255,255,.92);transition:background .16s var(--ease),color .16s var(--ease),opacity .16s var(--ease),transform .16s var(--ease)}
-.pan-btn::before{content:"";width:0;height:0;border:6px solid transparent}
-#panLeft::before{border-right-color:currentColor;transform:translateX(-2px)}
-#panRight::before{border-left-color:currentColor;transform:translateX(2px)}
-.pan-btn:hover{background:var(--accent);color:#fff;border-color:var(--accent)}
-.pan-btn:active{transform:scale(.94)}
-.pan-btn[disabled]{opacity:.26;cursor:default;box-shadow:none}
-.pan-btn[disabled]:hover{background:rgba(253,249,238,.90);color:var(--accent);border-color:rgba(218,187,93,.45)}
 body.pan-grabbing,body.pan-grabbing *{cursor:grabbing !important;user-select:none !important}
 table{border-collapse:separate;border-spacing:0;width:100%;min-width:1480px;font-size:13.5px}
 /* 表头：深钴蓝墨平涂 + 奶白字段字，作为全表最顶层结构色；下缘让位给摘要条金线，不叠边 */

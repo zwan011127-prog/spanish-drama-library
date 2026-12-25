@@ -533,7 +533,6 @@
   ].map((s, i) => `<div class="stat"><span class="stat-v">${s[0]}</span><span class="stat-l">${s[1]}<small>${s[2]}</small></span></div>`).join("");
 
   /* ---------- 渲染 ---------- */
-  let syncPanNav = () => {};
   function render() {
     const res = API.library(F);
     const rows = res.data;
@@ -575,7 +574,6 @@
     const sumH = $("#libTbl tr.grp-summary");
     if (sumH) document.documentElement.style.setProperty("--grpSumH", sumH.getBoundingClientRect().height + "px");
     syncTbdSticky();
-    syncPanNav();
   }
 
   /* ---------- 摘要条吸顶态：吸顶时凝实底色防透字；「待定」带滚过本组后取消 sticky ---------- */
@@ -599,41 +597,10 @@
   $(".table-frame").addEventListener("scroll", syncTbdSticky, { passive: true });
   window.addEventListener("resize", syncTbdSticky);
 
-  /* ---------- 横向浏览：右缘悬浮箭头 + 按住表格拖拽平移 + Shift/横向滚轮 ---------- */
+  /* ---------- 横向浏览：按住表格左右拖拽平移 ---------- */
   (function initPan() {
-    const frame = $(".table-frame"), nav = $("#panNav");
-    const left = $("#panLeft"), right = $("#panRight");
-    if (!frame || !nav || !left || !right) return;
-
-    syncPanNav = () => {
-      const r = frame.getBoundingClientRect();
-      const max = frame.scrollWidth - frame.clientWidth;
-      const vh = window.innerHeight;
-      nav.style.right = Math.max(0, Math.round(window.innerWidth - r.right)) + "px";
-      const visTop = Math.max(0, r.top), visBot = Math.min(vh, r.bottom);
-      nav.style.top = Math.round(Math.min(Math.max((visTop + visBot) / 2 - 40, 80), vh - 110)) + "px";
-      left.disabled = frame.scrollLeft <= 1;
-      right.disabled = frame.scrollLeft >= max - 1;
-      const show = max > 1 && r.bottom > 60 && r.top < vh - 60;
-      nav.style.opacity = show ? "1" : "0";
-      nav.style.pointerEvents = show ? "" : "none";
-    };
-    const step = () => Math.max(240, Math.round(frame.clientWidth * .72));
-    left.addEventListener("click", () => frame.scrollBy({ left: -step(), behavior: "smooth" }));
-    right.addEventListener("click", () => frame.scrollBy({ left: step(), behavior: "smooth" }));
-    frame.addEventListener("scroll", syncPanNav, { passive: true });
-    window.addEventListener("resize", syncPanNav);
-    window.addEventListener("scroll", syncPanNav, { passive: true });
-
-    // Shift + 滚轮 / 触控板横向手势 → 直接横向滚动，不必先移到最底部
-    frame.addEventListener("wheel", e => {
-      if (e.shiftKey && Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
-        e.preventDefault();
-        frame.scrollLeft += e.deltaY;
-      }
-    }, { passive: false });
-
-    // 按住表格左右拖动即可平移；超过 6px 才进入拖拽，不干扰单击与按钮
+    const frame = $(".table-frame");
+    if (!frame) return;
     let down = false, active = false, sx = 0, sl = 0;
     frame.addEventListener("mousedown", e => {
       if (e.button !== 0 || e.target.closest("button,a,input,select,textarea,label,.csel-panel,.modal")) return;
@@ -650,7 +617,6 @@
       }
       e.preventDefault();
       frame.scrollLeft = sl - dx;
-      syncPanNav();
     }, { passive: false });
     window.addEventListener("mouseup", () => {
       if (!down) return;
@@ -660,7 +626,6 @@
         setTimeout(() => { active = false; }, 0);
       }
     });
-    syncPanNav();
   })();
 
   /* ---------- 事件绑定 ---------- */

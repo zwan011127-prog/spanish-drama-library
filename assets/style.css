@@ -294,7 +294,8 @@ tbody tr{transition:background .14s var(--ease)}
 tbody tr:hover td{background:var(--accent-wash)}
 tbody td.sticky-col{position:sticky;left:0;background:var(--card);z-index:3;font-weight:650;color:var(--ink);box-shadow:1px 0 0 var(--line)}
 tbody tr:hover td.sticky-col{background:var(--accent-wash)}
-.mono{font-family:var(--mono);font-size:12px;font-variant-numeric:tabular-nums;color:var(--muted)}
+/* 上线时间：无衬线半粗 + 等宽数字，深钴墨色，保证日期在浅底上依然锐利 */
+.mono{font-family:var(--font);font-size:13px;font-weight:600;letter-spacing:.2px;font-variant-numeric:tabular-nums;color:var(--ink)}
 .ph{color:var(--faint);font-size:12px;background:var(--wash);border:1px solid var(--line2);padding:3px 9px;border-radius:3px;white-space:nowrap}
 .tag{display:inline-block;font-size:13px;color:var(--ink2)}
 .tag.blank{color:var(--faint)}
@@ -351,7 +352,7 @@ tr:hover .row-acts,.row-acts:focus-within{opacity:1}
 .row-act:hover{background:var(--amber-bg);color:var(--gold-dk);border-color:var(--gold)}
 .row-act.danger:hover{background:#F9E6E3;color:var(--zhusha);border-color:var(--zhusha)}
 .row-act:active{transform:scale(.88)}
-.tbd-date{color:var(--amber);font-size:13px}
+.tbd-date{color:var(--amber);font-size:13px;font-weight:600}
 .empty{padding:48px 20px;text-align:center;color:var(--muted);font-size:14px}
 .empty b{display:block;font-family:var(--serif);font-size:20px;color:var(--ink);margin-bottom:8px}
 

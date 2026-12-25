@@ -338,18 +338,18 @@ tbody tr:hover td.sticky-col{background:var(--accent-wash)}
 .field .pw-preview .paywall-cell{margin:4px 0 2px 3px}
 
 thead tr.grp-summary{position:sticky;top:var(--headH,53px);z-index:4}
-/* 月份摘要条 · 磨砂玻璃：半透明奶金底 + 背景模糊 + 暖金/浅蓝透射柔光 + 顶部高光 */
+/* 月份摘要条 · 透明磨砂玻璃：与「待定」带同构同透，暖/冷仅表达分组语义 */
 thead tr.grp-summary td{position:sticky;left:0;z-index:4;height:auto;padding:8px 18px;line-height:0;border-top:1px solid rgba(218,187,93,.46);border-bottom:1px solid rgba(218,187,93,.46);
-  background:radial-gradient(150px 42px at 10% 50%,rgba(245,198,128,.22),transparent 74%),radial-gradient(190px 48px at 86% 50%,rgba(151,191,226,.16),transparent 76%),linear-gradient(90deg,rgba(255,255,255,.38),rgba(255,255,255,0) 48%),rgba(251,246,230,.46);
+  background:radial-gradient(150px 42px at 10% 50%,rgba(245,198,128,.20),transparent 74%),radial-gradient(190px 48px at 86% 50%,rgba(151,191,226,.14),transparent 76%),linear-gradient(90deg,rgba(255,255,255,.38),rgba(255,255,255,0) 48%),rgba(251,246,230,.46);
   box-shadow:inset 3px 0 0 var(--gold),inset 0 1px 0 rgba(255,255,255,.96),inset 0 -1px 0 rgba(218,187,93,.26),0 2px 14px rgba(140,109,38,.07);
   backdrop-filter:blur(18px) saturate(1.45);-webkit-backdrop-filter:blur(18px) saturate(1.45)}
-/* 「上线时间待定」独立分组带：同构冷雾玻璃版本，暖/冷仅表达分组语义 */
+/* 「上线时间待定」独立分组带：完全镜像上条的图层与 alpha，仅换冷雾色相 */
 tr.tbd-band{position:sticky;top:calc(var(--headH,53px) + var(--grpSumH,34px));z-index:4}
-tr.tbd-band td{position:sticky;left:0;z-index:4;height:auto;padding:8px 18px;line-height:0;border-top:1px solid rgba(136,153,221,.42);border-bottom:1px solid rgba(136,153,221,.42);
-  background:radial-gradient(150px 42px at 10% 50%,rgba(136,153,221,.20),transparent 74%),linear-gradient(90deg,rgba(255,255,255,.38),rgba(255,255,255,0) 48%),rgba(244,247,252,.46);
-  box-shadow:inset 3px 0 0 var(--violet),inset 0 1px 0 rgba(255,255,255,.94),inset 0 -1px 0 rgba(136,153,221,.24),0 2px 14px rgba(18,48,165,.06);
+tr.tbd-band td{position:sticky;left:0;z-index:4;height:auto;padding:8px 18px;line-height:0;border-top:1px solid rgba(136,153,221,.46);border-bottom:1px solid rgba(136,153,221,.46);
+  background:radial-gradient(150px 42px at 10% 50%,rgba(136,153,221,.20),transparent 74%),radial-gradient(190px 48px at 86% 50%,rgba(151,191,226,.14),transparent 76%),linear-gradient(90deg,rgba(255,255,255,.38),rgba(255,255,255,0) 48%),rgba(235,240,250,.46);
+  box-shadow:inset 3px 0 0 var(--violet),inset 0 1px 0 rgba(255,255,255,.96),inset 0 -1px 0 rgba(136,153,221,.26),0 2px 14px rgba(18,48,165,.07);
   backdrop-filter:blur(18px) saturate(1.45);-webkit-backdrop-filter:blur(18px) saturate(1.45)}
-tbody tr.tbd-band:hover td{background:radial-gradient(150px 42px at 10% 50%,rgba(136,153,221,.24),transparent 74%),linear-gradient(90deg,rgba(255,255,255,.42),rgba(255,255,255,0) 48%),rgba(244,247,252,.56)}
+tbody tr.tbd-band:hover td{background:radial-gradient(150px 42px at 10% 50%,rgba(136,153,221,.24),transparent 74%),radial-gradient(190px 48px at 86% 50%,rgba(151,191,226,.14),transparent 76%),linear-gradient(90deg,rgba(255,255,255,.42),rgba(255,255,255,0) 48%),rgba(235,240,250,.56)}
 tr.tbd-band.unstick{position:static}
 tr.tbd-band.unstick td{position:static;box-shadow:inset 3px 0 0 var(--violet),inset 0 1px 0 rgba(255,255,255,.90)}
 tr.tbd-band .grp-bar{position:sticky;left:0}

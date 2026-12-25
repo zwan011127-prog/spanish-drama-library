@@ -230,11 +230,11 @@
   /* ---------- 表头 ---------- */
   const COLS = [
     ["剧名", "sticky-col"],
-    ["上线时间", ""], ["付费模式", ""], ["集数", ""], ["时长", ""], ["付费卡点", ""],
-    ["制作组", ""], ["实际工期", ""], ["7日评级", ""], ["30日评级", ""], ["变化", ""],
-    ["频道", ""], ["一级标签", ""], ["二级标签", ""]
+    ["上线时间", "center"], ["付费模式", "center"], ["集数", "center"], ["时长", "center"], ["付费卡点", "center"],
+    ["制作组", "center"], ["实际工期", "center"], ["7日评级", "center"], ["30日评级", "center"], ["变化", "center"],
+    ["频道", "center"], ["一级标签", "center"], ["二级标签", "center"]
   ];
-  const COLW = [180, 118, 118, 78, 78, 155, 145, 112, 104, 104, 104, 96, 104, 138];
+  const COLW = [180, 106, 92, 64, 64, 102, 122, 84, 86, 86, 86, 74, 100, 138];
 
   /* ---------- 单元格渲染 ---------- */
   // 评级分级：S+ > S > A > B > C，用于等级变化判定
@@ -262,6 +262,24 @@
   };
 
   const valOrPH = v => v ? esc(v) : PH;
+  // 付费卡点：把「一卡8集结尾；二卡14集结尾；三卡23集结尾」拆成竖向时间轴，按卡序一眼看清每道卡点
+  const paywallSegments = v => {
+    const raw = String(v || "").trim();
+    if (!raw) return [];
+    return raw.split(/[；;，,、|/]+/).map(s => s.trim()).filter(Boolean).map(part => {
+      const m = part.match(/^(第?[一二三四五六七八九十百\d]+卡|卡\s*[一二三四五六七八九十\d]+)\s*(.*)$/);
+      if (m) return { k: m[1].replace(/\s+/g, ""), v: m[2].replace(/^[\s:：\-–—]+/, "") };
+      return { k: "", v: part };
+    });
+  };
+  const paywallHtml = v => {
+    const segs = paywallSegments(v);
+    if (!segs.length) return PH;
+    if (segs.length === 1 && !segs[0].k) return `<span class="pw-plain">${esc(segs[0].v)}</span>`;
+    return `<span class="paywall-cell" title="${esc(String(v).trim())}">` + segs.map(s =>
+      `<span class="pw-seg">${s.k ? `<span class="pw-k">${esc(s.k)}</span>` : ""}<span class="pw-v">${esc(s.v)}</span></span>`
+    ).join("") + `</span>`;
+  };
   // 制作组列：归属是简洁胶囊，承制方是次级明细，不铺成 tag 墙
   const teamCell = x => {
     const owners = splitMulti(x.team), vendors = splitMulti(x.vendor);
@@ -291,7 +309,7 @@
     const cells = [
       `<span class="name-cell"><b>${esc(x.alias)}</b>${hasDraft(x.id) ? `<span class="draft-mark" title="有未保存的草稿">草稿</span>` : ""}${detailLink(x.detail)}${canEdit ? editBtn(x.id, x.alias) : ""}</span>`,
       x.launch ? `<span class="mono">${esc(x.launch)}</span>` : `<span class="tbd-date">上线时间待定</span>`,
-      valOrPH(x.pay_mode), valOrPH(x.eps), valOrPH(x.dur), valOrPH(x.paywall),
+      valOrPH(x.pay_mode), valOrPH(x.eps), valOrPH(x.dur), paywallHtml(x.paywall),
       teamCell(x), valOrPH(x.work_days),
       gradeCell(x.g7), gradeCell(x.g30), changeCell(x),
       tagCell(x.channel, "ch"), tagCell(x.tag1, "t1"), tagCell(x.tag2, "t2")
@@ -971,8 +989,15 @@
   });
   $("#ed_launch").addEventListener("change", syncLaunchTbd);
 
+  const syncPaywallPreview = () => {
+    const box = $("#ed_paywall_preview");
+    if (box) box.innerHTML = paywallHtml($("#ed_paywall").value);
+  };
+  $("#ed_paywall").addEventListener("input", syncPaywallPreview);
+
   function fillForm(x) {
     FIELDS.forEach(([dom, key]) => { if (key !== "vendor" && key !== "tag1" && key !== "tag2") $("#" + dom).value = x[key] || ""; });
+    syncPaywallPreview();
     renderFormOptions(x.team, x.vendor, x.tag1, x.tag2);
     ["vendor", "tag1", "tag2"].forEach(k => { const box = $("#ed_" + k + "_add"); if (box) box.hidden = true; });
     syncLaunchTbd();

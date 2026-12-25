@@ -42,6 +42,9 @@
   --zhusha:#A85C54;       /* 陶土红 · 删除 / 警示 */
   --amber:#A88432;        /* 深琥珀 · 待定 */
   --amber-bg:#FBF3DE;     /* 奶杏底 */
+  --tag1-bg:#FFF7E0;      /* 一级标签 · 清亮浅金底 */
+  --tag1-line:#C49221;    /* 一级标签 · 利落琥珀描边 */
+  --tag1-ink:#6B4B0E;     /* 一级标签 · 深琥珀文字 */
   --green:#2F6E79;        /* 蓝松绿 · 已上线 / 上升 */
   --green-bg:#E5F1F3;     /* 蓝松浅底 */
   --red:#A85C54;          /* 陶土 · 下降 / 警示 */
@@ -277,12 +280,16 @@ main{padding-top:20px}
 
 /* table —— 三级字体层级：表头（醒目字段标签）/ 条头（分组锚点）/ 正文（阅读主体） */
 .table-frame{position:sticky;top:0;z-index:1;margin-top:30px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh-2),var(--edge);overflow:auto;max-height:calc(100vh - 32px)}
-table{border-collapse:separate;border-spacing:0;width:100%;min-width:1760px;font-size:13.5px}
+table{border-collapse:separate;border-spacing:0;width:100%;min-width:1480px;font-size:13.5px}
 /* 表头：无衬线加粗 + 深钴蓝墨 + 适中字距，比正文小一号但一眼可辨 */
 thead th{position:sticky;top:0;z-index:5;background:var(--cibai);border-bottom:1.5px solid var(--line);border-right:1px solid var(--line2);padding:11px 14px;text-align:left;font-family:var(--font);font-size:12.5px;font-weight:700;color:var(--ink);white-space:nowrap;letter-spacing:.85px;text-transform:uppercase;box-shadow:inset 0 1px 0 rgba(255,255,255,.8)}
 thead th.sticky-col{left:0;z-index:7}
 /* 正文：无衬线 13.5px 深钴调浅，剧名加粗深钴，日期数值等宽退后 */
 tbody td{padding:8px 14px;border-bottom:1px solid var(--line2);border-right:1px solid var(--line2);vertical-align:middle;color:var(--ink2);white-space:nowrap;height:40px}
+/* 紧凑元数据列：表头与内容居中，收窄左右留白，避免宽列里靠左悬空 */
+thead th.center,tbody td.center{text-align:center;padding-left:8px;padding-right:8px}
+tbody td.center .team-cell{justify-content:center;margin-left:auto;margin-right:auto}
+tbody td.center .tag-list{align-items:center}
 tbody tr{transition:background .14s var(--ease)}
 tbody tr:hover td{background:var(--accent-wash)}
 tbody td.sticky-col{position:sticky;left:0;background:var(--card);z-index:3;font-weight:650;color:var(--ink);box-shadow:1px 0 0 var(--line)}
@@ -294,7 +301,7 @@ tbody tr:hover td.sticky-col{background:var(--accent-wash)}
 .tag-list{display:flex;flex-direction:column;align-items:flex-start;gap:3px}
 .tag-list .tag{font-size:11.5px;line-height:1.45;padding:1.5px 7px;border-radius:3px;white-space:nowrap;font-weight:500}
 .tag-list.ch .tag{background:var(--green-bg);color:var(--green);border:1px solid rgba(47,110,121,.36);font-weight:600}
-.tag-list.t1 .tag{background:rgba(218,187,93,.34);color:var(--gold-dk);border:1px solid rgba(218,187,93,.68);font-weight:650}
+.tag-list.t1 .tag{background:var(--tag1-bg);color:var(--tag1-ink);border:1px solid var(--tag1-line);font-weight:650}
 .tag-list.t2 .tag{background:rgba(136,153,221,.24);color:var(--ink);border:1px solid rgba(136,153,221,.5)}
 /* 制作组：归属胶囊 + 承制方次级名称，两级分明不堆 tag */
 .team-cell{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;max-width:190px;line-height:1.4}
@@ -304,6 +311,18 @@ tbody tr:hover td.sticky-col{background:var(--accent-wash)}
 .vendor-list{display:inline-flex;flex-wrap:wrap;gap:2px 6px;align-items:center}
 .vendor-name{font-size:12px;color:var(--muted);white-space:nowrap}
 .vendor-name+.vendor-name::before{content:"、";margin-right:6px;color:var(--faint)}
+/* 付费卡点：竖向时间轴 —— 金标卡序在上 + 钴蓝集数在下，去掉色块外框，只留细轨与节点 */
+.paywall-cell{position:relative;display:inline-flex;flex-direction:column;align-items:stretch;gap:6px;padding:0 6px 0 15px;max-width:100%;vertical-align:middle}
+.paywall-cell::before{content:"";position:absolute;left:3px;top:8px;bottom:8px;width:1px;background:linear-gradient(180deg,var(--gold) 0%,#C3D0E7 42%,#C3D0E7 100%)}
+.pw-seg{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:0;line-height:1.15}
+.pw-seg::before{content:"";position:absolute;left:-14px;top:4px;width:7px;height:7px;border-radius:50%;background:var(--card);border:1.5px solid #9AAFD4;box-shadow:0 0 0 2px var(--card)}
+.pw-seg:first-child::before{background:var(--gold);border-color:var(--gold-dk);box-shadow:0 0 0 2px var(--card),0 0 0 3.5px rgba(218,187,93,.28)}
+.pw-k{font-size:10px;font-weight:700;color:var(--gold-dk);letter-spacing:.6px;white-space:nowrap}
+.pw-v{font-size:12px;font-weight:700;color:var(--ink);font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.pw-plain{color:var(--ink2);font-family:var(--mono);font-size:12px}
+.field .pw-preview{display:flex;flex-wrap:wrap;align-items:flex-start}
+.field .pw-preview:empty{display:none}
+.field .pw-preview .paywall-cell{margin:4px 0 2px 3px}
 
 thead tr.grp-summary{position:sticky;top:var(--headH,53px);z-index:4}
 thead tr.grp-summary td{position:sticky;left:0;z-index:4;height:auto;padding:8px 18px;line-height:0;border-top:1px solid #E4D29B;border-bottom:1px solid #E4D29B;background:linear-gradient(90deg,#F8EED0 0%,#FBF5E3 42%,#FDFBF3 100%);box-shadow:inset 3px 0 0 var(--gold)}

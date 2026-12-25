@@ -318,7 +318,7 @@
     const owners = splitMulti(x.team), vendors = splitMulti(x.vendor);
     if (!owners.length && !vendors.length) return PH;
     return `<span class="team-cell">` +
-      owners.map(o => `<span class="team-badge ${o === "内部" ? "in" : "out"}">${esc(o)}</span>`).join("") +
+      (owners.length ? `<span class="team-owners">${owners.map(o => `<span class="team-badge ${o === "内部" ? "in" : "out"}">${esc(o)}</span>`).join("")}</span>` : "") +
       (vendors.length ? `<span class="vendor-list">${vendors.map(v => `<span class="vendor-name">${esc(v)}</span>`).join("")}</span>` : "") +
       `</span>`;
   };
@@ -1308,6 +1308,9 @@
       if (sel.value && !values.includes(sel.value)) { sel.value = ""; vEl.textContent = "全部"; }
     });
   }
+
+  // 编辑弹窗关闭浏览器历史自动填充（不保留「快速填写」建议下拉）
+  document.querySelectorAll("#editForm input").forEach(inp => { inp.autocomplete = "off"; });
 
   drawMonths();
   render();

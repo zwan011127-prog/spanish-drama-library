@@ -188,7 +188,7 @@
   const mapRow = r => {
     const t = splitLegacyTeam(r.team, r.vendor);
     return {
-      id: r.id, alias: r.alias, launch: r.launch || "", ip: r.ip || (r.alias ? `《${r.alias}》` : ""),
+      id: r.id, alias: r.alias, foreign_title: r.foreign_title || "", launch: r.launch || "", ip: r.ip || (r.alias ? `《${r.alias}》` : ""),
       pay_mode: r.pay_mode || "", eps: r.eps || "", dur: r.dur || "", paywall: r.paywall || "",
       team: t.team, vendor: t.vendor, work_days: r.work_days || r.workDays || "", g7: r.g7 || "", g30: r.g30 || "",
       change_val: r.change_val || "", detail: r.detail || "",
@@ -219,8 +219,10 @@
       if (p.detail) rows = rows.filter(x => !!x.detail);
       if (p.dir) rows = rows.filter(x => gradeDir(x) === p.dir);
       if (p.kw) {
-        const k = p.kw.toLowerCase();
-        rows = rows.filter(x => (x.alias || "").toLowerCase().includes(k) || (x.ip || "").toLowerCase().includes(k));
+        // 去除西语重音并统一小写：中文剧名、外语剧名、小说 IP 双向关联，输不带重音也能命中
+        const norm = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+        const k = norm(p.kw);
+        rows = rows.filter(x => norm(x.alias).includes(k) || norm(x.foreign_title).includes(k) || norm(x.ip).includes(k));
       }
       return { total: rows.length, data: rows };
     }
@@ -320,7 +322,7 @@
   function rowHtml(x, i) {
     const canEdit = !!x.id; // 云端记录才有 id
     const cells = [
-      `<span class="name-cell"><b>${esc(x.alias)}</b>${hasDraft(x.id) ? `<span class="draft-mark" title="有未保存的草稿">草稿</span>` : ""}${detailLink(x.detail)}${canEdit ? editBtn(x.id, x.alias) : ""}</span>`,
+      `<span class="name-cell"><span class="name-txt"><b>${esc(x.alias)}</b>${x.foreign_title ? `<span class="name-foreign" title="${esc(x.foreign_title)}">${esc(x.foreign_title)}</span>` : ""}</span>${hasDraft(x.id) ? `<span class="draft-mark" title="有未保存的草稿">草稿</span>` : ""}${detailLink(x.detail)}${canEdit ? editBtn(x.id, x.alias) : ""}</span>`,
       x.launch ? `<span class="mono">${CAL_IC}${esc(x.launch)}</span>` : `<span class="tbd-date">${CAL_IC}上线时间待定</span>`,
       valTyped(x.pay_mode, "code"), valTyped(x.eps), valTyped(x.dur), paywallHtml(x.paywall),
       teamCell(x), valTyped(x.work_days),
@@ -717,7 +719,7 @@
     rows.forEach(x => {
       const dirTxt = { up: "上升", down: "下降", flat: "" }[gradeDir(x)];
       const vals = [
-        x.alias, x.launch || "上线时间待定", x.pay_mode || "待补", x.eps || "待补", x.dur || "待补", x.paywall || "待补",
+        x.alias + (x.foreign_title ? " / " + x.foreign_title : ""), x.launch || "上线时间待定", x.pay_mode || "待补", x.eps || "待补", x.dur || "待补", x.paywall || "待补",
         x.team || "待补", x.work_days || "待补", x.g7 || "待补", x.g30 || "待补", dirTxt || x.change_val || "待补",
         x.channel, x.tag1, x.tag2, x.vendor || "", x.detail || ""
       ];
@@ -766,7 +768,7 @@
 
   /* ---------- 编辑 / 新增 / 删除 ---------- */
   const FIELDS = [
-    ["ed_alias", "alias"], ["ed_launch", "launch"],
+    ["ed_alias", "alias"], ["ed_foreign_title", "foreign_title"], ["ed_launch", "launch"],
     ["ed_pay_mode", "pay_mode"], ["ed_eps", "eps"], ["ed_dur", "dur"],
     ["ed_paywall", "paywall"], ["ed_work_days", "work_days"], ["ed_g7", "g7"],
     ["ed_g30", "g30"], ["ed_change_val", "change_val"], ["ed_detail", "detail"], ["ed_channel", "channel"],

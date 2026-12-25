@@ -295,9 +295,9 @@ tbody tr{transition:background .14s var(--ease)}
 tbody tr:hover td{background:var(--accent-wash)}
 tbody td.sticky-col{position:sticky;left:0;background:var(--card);z-index:3;font-weight:650;color:var(--ink);box-shadow:1px 0 0 var(--line)}
 tbody tr:hover td.sticky-col{background:var(--accent-wash)}
-/* 上线时间列：日历前置图标 + 低饱和浅底 + Georgia 加粗衬线日期，轻薄垂直居中、无重阴影 */
+/* 上线时间列：日历前置图标 + 低饱和浅底 + Times New Roman 700 日期，轻薄垂直居中、无重阴影 */
 .date-ic{width:12px;height:12px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;opacity:.62}
-.mono,.tbd-date{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:999px;background:#FAF7EC;border:1px solid #E5DEC9;font-family:Georgia,"Times New Roman",var(--serif);font-size:13px;font-weight:700;letter-spacing:.3px;line-height:1.25;white-space:nowrap;vertical-align:middle;box-shadow:none}
+.mono,.tbd-date{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:999px;background:#FAF7EC;border:1px solid #E5DEC9;font-family:"Times New Roman",Times,serif;font-size:13px;font-weight:700;letter-spacing:.3px;line-height:1.25;white-space:nowrap;vertical-align:middle;box-shadow:none}
 .mono{color:var(--gold-dk);font-variant-numeric:tabular-nums}
 .tbd-date{color:var(--ink2);background:#F4F6FA;border-color:#E2E7F0;font-weight:600}
 .tbd-date .date-ic{opacity:.5}

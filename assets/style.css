@@ -609,7 +609,8 @@ tbody td.sticky-col{min-width:228px!important}
 /* 付费卡点：沿用原版竖向时间轴与节点，卡序与集数并列同一行（参考手绘图） */
 .paywall-cell{gap:4px;padding:0 6px 0 15px}
 .paywall-cell::before{top:7px;bottom:7px}
-.pw-seg{flex-direction:row;align-items:baseline;gap:7px;line-height:1.2}
+/* 锁定每行盒高，避免不同行小数像素位置导致双行间距出现 1px 抖动 */
+.pw-seg{flex-direction:row;align-items:baseline;gap:7px;height:16px;line-height:16px}
 .pw-seg::before{top:3px}
 /* 竖轴左侧中文标签（集数/时长、一卡/二卡）统一略放大，减轻阅读负担 */
 .pw-k{font-size:12px;letter-spacing:.5px}

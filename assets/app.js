@@ -253,11 +253,11 @@
   /* ---------- 表头 ---------- */
   const COLS = [
     ["剧名", "sticky-col"],
-    ["上线时间", "center"], ["付费模式", "center"], ["集数", "center"], ["时长", "center"], ["付费卡点", "center"],
+    ["上线时间", "center"], ["付费模式", "center"], ["集数 / 时长", "center"], ["付费卡点", "center"],
     ["制作组", "center"], ["实际工期", "center"], ["7日评级", "center"], ["30日评级", "center"], ["变化", "center"],
     ["频道", "center"], ["一级标签", "center"], ["二级标签", "center"]
   ];
-  const COLW = [242, 106, 92, 64, 64, 102, 122, 84, 86, 86, 86, 74, 100, 138];
+  const COLW = [242, 106, 92, 100, 102, 122, 84, 86, 86, 86, 74, 100, 138];
 
   /* ---------- 单元格渲染 ---------- */
   // 评级分级：S+ > S > A > B > C，用于等级变化判定
@@ -313,6 +313,13 @@
       `<span class="pw-seg">${s.k ? `<span class="pw-k">${esc(s.k)}</span>` : ""}<span class="pw-v">${esc(s.v)}</span></span>`
     ).join("") + `</span>`;
   };
+  // 集数 / 时长合并一列：沿用卡点竖轴双行样式（金实点 + 空心蓝点）
+  const epDurCell = x => {
+    if (!x.eps && !x.dur) return PH;
+    const seg = (k, v) => `<span class="pw-seg"><span class="pw-k">${k}</span><span class="pw-v">${v ? metricHtml(v) : "—"}</span></span>`;
+    return `<span class="paywall-cell ep-dur-cell" title="集数 ${esc(String(x.eps || "").trim())} · 时长 ${esc(String(x.dur || "").trim())}">` +
+      seg("集数", x.eps) + seg("时长", x.dur) + `</span>`;
+  };
   // 制作组列：归属是简洁胶囊，承制方是次级明细，不铺成 tag 墙
   const teamCell = x => {
     const owners = splitMulti(x.team), vendors = splitMulti(x.vendor);
@@ -345,7 +352,7 @@
     const cells = [
       `<span class="name-cell"><span class="name-txt"><b title="${esc(x.alias)}">${esc(x.alias)}</b>${x.foreign_title ? `<span class="name-foreign" title="${esc(x.foreign_title)}">${esc(x.foreign_title)}</span>` : ""}</span>${hasDraft(x.id) ? `<span class="draft-mark" title="有未保存的草稿">草稿</span>` : ""}${detailLink(x.detail)}${canEdit ? editBtn(x.id, x.alias) : ""}</span>`,
       x.launch ? `<span class="mono">${CAL_IC}${esc(x.launch)}</span>` : `<span class="tbd-date">${CAL_IC}上线时间待定</span>`,
-      valTyped(x.pay_mode, "code"), valTyped(x.eps), valTyped(x.dur), paywallHtml(x.paywall),
+      valTyped(x.pay_mode, "code"), epDurCell(x), paywallHtml(x.paywall),
       teamCell(x), valTyped(x.work_days),
       gradeCell(x.g7), gradeCell(x.g30), changeCell(x),
       tagCell(x.channel, "ch"), tagCell(x.tag1, "t1"), tagCell(x.tag2, "t2")
@@ -775,7 +782,7 @@
   /* ---------- 导出 CSV ---------- */
   $("#f_export").addEventListener("click", () => {
     const rows = API.library(F).data;
-    const heads = COLS.map(c => c[0]).concat("承制方", "详细数据");
+    const heads = ["剧名", "上线时间", "付费模式", "集数", "时长", "付费卡点", "制作组", "实际工期", "7日评级", "30日评级", "变化", "频道", "一级标签", "二级标签", "承制方", "详细数据"];
     const escCsv = v => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`;
     const lines = [heads.map(escCsv).join(",")];
     rows.forEach(x => {

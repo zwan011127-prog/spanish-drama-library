@@ -625,7 +625,7 @@ thead th:nth-child(2),tbody td:nth-child(2){min-width:122px!important}
 thead th:nth-child(3),tbody td:nth-child(3){min-width:68px!important;max-width:72px}
 thead th:nth-child(4),tbody td:nth-child(4){min-width:96px!important;max-width:96px}
 thead th:nth-child(5),tbody td:nth-child(5){min-width:150px!important;max-width:150px}
-/* 制作组 / 实际工期：贴合承制方名称与「XX天」，收掉多余留白 */
+/* 制作组 / 工期：贴合承制方名称与「XX天」，收掉多余留白 */
 thead th:nth-child(6),tbody td:nth-child(6){min-width:106px!important;max-width:106px}
 thead th:nth-child(7),tbody td:nth-child(7){min-width:60px!important;max-width:60px}
 thead th:nth-child(8),tbody td:nth-child(8),thead th:nth-child(9),tbody td:nth-child(9),thead th:nth-child(10),tbody td:nth-child(10){min-width:76px!important}

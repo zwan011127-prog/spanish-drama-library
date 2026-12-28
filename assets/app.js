@@ -254,7 +254,7 @@
   const COLS = [
     ["剧名", "sticky-col"],
     ["上线时间", "center"], ["付费模式", "center"], ["集数 / 时长", "center"], ["付费卡点", "center"],
-    ["制作组", "center"], ["实际工期", "center"], ["7日评级", "center"], ["30日评级", "center"], ["变化", "center"],
+    ["制作组", "center"], ["工期", "center"], ["7日评级", "center"], ["30日评级", "center"], ["变化", "center"],
     ["频道", "center"], ["一级标签", "center"], ["二级标签", "center"]
   ];
   const COLW = [242, 106, 92, 100, 102, 122, 84, 86, 86, 86, 74, 100, 138];
@@ -782,7 +782,7 @@
   /* ---------- 导出 CSV ---------- */
   $("#f_export").addEventListener("click", () => {
     const rows = API.library(F).data;
-    const heads = ["剧名", "上线时间", "付费模式", "集数", "时长", "付费卡点", "制作组", "实际工期", "7日评级", "30日评级", "变化", "频道", "一级标签", "二级标签", "承制方", "详细数据"];
+    const heads = ["剧名", "上线时间", "付费模式", "集数", "时长", "付费卡点", "制作组", "工期", "7日评级", "30日评级", "变化", "频道", "一级标签", "二级标签", "承制方", "详细数据"];
     const escCsv = v => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`;
     const lines = [heads.map(escCsv).join(",")];
     rows.forEach(x => {

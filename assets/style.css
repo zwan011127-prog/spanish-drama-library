@@ -611,9 +611,8 @@ tbody td.sticky-col{min-width:228px!important}
 .paywall-cell::before{top:7px;bottom:7px}
 .pw-seg{flex-direction:row;align-items:baseline;gap:7px;line-height:1.2}
 .pw-seg::before{top:3px}
-.pw-k{font-size:10.2px;letter-spacing:.4px}
-/* 集数 / 时长合并列：左侧中文标签略放大，减轻阅读负担 */
-.ep-dur-cell .pw-k{font-size:12px;letter-spacing:.5px}
+/* 竖轴左侧中文标签（集数/时长、一卡/二卡）统一略放大，减轻阅读负担 */
+.pw-k{font-size:12px;letter-spacing:.5px}
 .pw-v{font-size:12.1px}
 .pw-plain{font-size:11.6px}
 

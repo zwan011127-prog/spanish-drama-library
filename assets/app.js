@@ -306,7 +306,7 @@
     });
   };
   const paywallHtml = v => {
-    const segs = paywallSegments(v);
+    const segs = paywallSegments(v).filter(s => s.k !== "三卡");
     if (!segs.length) return PH;
     if (segs.length === 1 && !segs[0].k) return `<span class="pw-plain">${esc(segs[0].v)}</span>`;
     return `<span class="paywall-cell" title="${esc(String(v).trim())}">` + segs.map(s =>
@@ -575,7 +575,7 @@
     // 表格：日期月份摘要条固定在表头下方；「上线时间待定」另起隔离分组带
     let html = "<thead><tr>" + COLS.map((c, i) => `<th class="${c[1]}" style="min-width:${COLW[i]}px">${c[0]}</th>`).join("") + "</tr>";
     html += `<tr class="grp-summary"><td colspan="${COLS.length}"><div class="grp-list">` +
-      summary.map(([m, arr]) => `<span class="grp-bar"><span class="gm">${m}</span><span class="gc">${arr.length} 部</span></span>`).join("") +
+      summary.map(([m, arr]) => `<span class="grp-bar"><span class="gm">${m}</span><span class="gc">${arr.length}</span></span>`).join("") +
       `</div></td></tr></thead>`;
     if (!rows.length) {
       html += `<tbody><tr><td colspan="${COLS.length}"><div class="empty"><b>没有符合条件的剧目</b></div></td></tr></tbody>`;
@@ -583,7 +583,7 @@
       let ri = 0;
       entries.forEach(([m, arr]) => {
         html += m === TBD
-          ? `<tbody class="grp tbd-grp"><tr class="tbd-band"><td colspan="${COLS.length}"><div class="grp-bar"><span class="gm">${m}</span><span class="gc">${arr.length} 部</span></div></td></tr>`
+          ? `<tbody class="grp tbd-grp"><tr class="tbd-band"><td colspan="${COLS.length}"><div class="grp-bar"><span class="gm">${m}</span><span class="gc">${arr.length}</span></div></td></tr>`
           : `<tbody class="grp">`;
         html += arr.map(x => rowHtml(x, ri++)).join("") + "</tbody>";
       });

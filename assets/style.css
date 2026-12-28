@@ -513,3 +513,155 @@ body.modal-open{overflow:hidden}
   .modal-foot{flex-direction:column-reverse;align-items:stretch}
   .modal-foot-right .btn{flex:1;justify-content:center}
 }
+
+/* ============================================================
+   MID PANEL · 中位密度面板（仅视觉层，不改 DOM / 不改任何功能）
+   取「上一版折中 demo」与「原版」逐项中点：
+   正文 13.2px（原 13.5 / 折中 12.8），行高 38px（原 40 / 折中 35），
+   筛选控件 32px（原 34 / 折中 31），两侧留白 46px（原 56 / 折中 36）。
+   保留结构优化：顶栏眉标并排、付费卡点竖排并列、标签横排。
+   ============================================================ */
+body{font-size:15.5px;line-height:1.55}
+
+/* 顶栏：眉标与主标题并排，高度 ~57px（原 62 / 折中 52） */
+.topbar-in{max-width:1540px;padding:10px 46px;gap:11px}
+.mark{width:34px;height:34px;border-radius:6px}
+.mark .icon{width:19px;height:19px}
+.brand{gap:11px}
+.brand-txt{flex-direction:row;align-items:baseline;gap:10px}
+.eyebrow{font-size:10px;letter-spacing:2px;margin-bottom:0;white-space:nowrap}
+h1{font-size:26px;line-height:1.1;letter-spacing:1.2px;font-weight:600}
+
+/* 内容区留白 46px（原 56 / 折中 36） */
+.shell{max-width:1540px;padding:0 46px 42px}
+main{padding-top:17px}
+
+/* 基准日 + 四项统计：数字 23.5px 衬线 : 标签 12.8px ≈ 1.84:1 */
+.head-band{margin-bottom:17px;border-radius:6px}
+.head-band::before{width:3px}
+.head-baseline{width:175px;padding:9px 16px;gap:2px}
+.head-baseline span{font-size:11px}
+.head-baseline b{font-size:14.5px;font-weight:600}
+.stat{padding:9px 12px;gap:8.5px}
+.stat-v{font-family:var(--serif);font-size:23.5px;font-weight:600;min-width:25px;letter-spacing:0}
+.stat-l{font-size:12.8px;gap:7.5px;letter-spacing:.45px}
+.stat-l small{font-size:9px;letter-spacing:1.1px}
+
+/* 筛选面板：控件 32px、间距 11px（原 34px / 12px，折中 31px / 9px） */
+.filters{padding:14px 18px;gap:11px;border-radius:6px}
+.frow{gap:9px}
+.frow.main{padding-bottom:11px}
+.frow.actions{padding-bottom:10px}
+.frow.focus-row{padding-top:10px;gap:9px}
+.flabel{font-size:12.8px;margin-right:1.5px}
+.date-trigger,.sel,.search-wrap,.btn,.csel-btn{height:32px;font-size:12.8px}
+.date-trigger{min-width:129px;padding:0 11px}
+.sel{padding:0 10px}
+.sel select{font-size:12.8px;max-width:145px}
+.search-wrap{min-width:205px;padding:0 10px;gap:7px}
+.search-wrap input{font-size:12.8px}
+.search-wrap .icon{width:17px;height:17px}
+.btn{padding:0 12px;font-size:12.8px}
+.btn .icon{width:14px;height:14px}
+.fx-txt{font-size:13.5px;letter-spacing:1.8px}
+.focus-chip,.focus-seg-k,.fs-b{font-size:12px;padding:4px 10px}
+.csel-v{max-width:110px;font-size:12.8px}
+.csel-k{font-size:11.5px}
+.date-panel{padding:16px;width:332px}
+.dp-head>span{font-size:16.5px}
+.icon-btn{width:29px;height:29px;font-size:13.5px}
+.dp-m{height:36px;font-size:12.8px}
+.csel-panel{padding:6px;max-height:320px}
+.csel-opt{padding:7px 10px;font-size:12.8px}
+.csel-group{font-size:11px;padding:6px 10px 3px}
+.seg-tab{height:22px;padding:0 8px;font-size:11.3px}
+
+/* 表格：行高 38px、正文 13.2px，一屏约 14 行（原约 12 / 折中 16 / demo 21） */
+.table-frame{margin-top:22px;border-radius:6px;max-height:calc(100vh - 23px)}
+table{font-size:13.2px;min-width:1450px}
+thead th{padding:10px 13px;font-size:11px;letter-spacing:1px}
+tbody td{padding:7px 13px;height:38px;font-size:13.2px}
+thead th.center,tbody td.center{padding-left:7px;padding-right:7px}
+thead th.sticky-col,tbody td.sticky-col{width:228px;min-width:228px;max-width:228px;padding-left:17px;padding-right:13px}
+tbody td{min-width:0!important}
+tbody td.sticky-col{min-width:228px!important}
+.name-cell b{font-size:13.8px;font-weight:650;max-width:197px}
+.name-foreign{font-size:13.8px;font-weight:400;line-height:1.3;max-width:197px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.name-txt{max-width:197px;gap:1px}
+
+/* 单元格：字号与留白取中点，仍单行化保持整齐 */
+.mono,.tbd-date{font-size:13px;padding:2.5px 10px;gap:5px}
+.date-ic{width:14px;height:14px}
+.v-num{font-size:13.1px}
+.v-unit{font-size:11.3px}
+.v-text{font-size:12.4px}
+.v-code{font-size:12.2px;padding:2px 8px}
+.ph{font-size:11.2px}
+.name-cell .draft-mark{font-size:9.8px;padding:0 5px}
+.tag-list{gap:2.5px}
+.tag-list .tag{font-size:11.3px;line-height:1.4;padding:1.5px 7px}
+.team-cell{gap:3px;max-width:166px;line-height:1.35}
+.team-owners{gap:3px 6px}
+.team-badge{height:20px;padding:0 7px;font-size:11.2px}
+.vendor-list{gap:1px 5px}
+.vendor-name{font-size:11.6px}
+.vendor-name+.vendor-name::before{margin-right:5px}
+/* 付费卡点：沿用原版竖向时间轴与节点，卡序与集数并列同一行（参考手绘图） */
+.paywall-cell{gap:4px;padding:0 6px 0 15px}
+.paywall-cell::before{top:7px;bottom:7px}
+.pw-seg{flex-direction:row;align-items:baseline;gap:7px;line-height:1.2}
+.pw-seg::before{top:3px}
+.pw-k{font-size:10.2px;letter-spacing:.4px}
+.pw-v{font-size:12.1px}
+.pw-plain{font-size:11.6px}
+
+/* 列留白适配：付费卡点列贴合竖排并列内容，收掉其余窄列多余空白 */
+table{min-width:1380px}
+thead th,tbody td{padding-left:10px;padding-right:10px}
+thead th.center,tbody td.center{padding-left:6px;padding-right:6px}
+thead th:nth-child(2),tbody td:nth-child(2){min-width:122px!important}
+/* 付费模式 / 集数 / 时长：贴合胶囊与两位数字，收掉多余列留白 */
+thead th:nth-child(3),tbody td:nth-child(3){min-width:68px!important;max-width:72px}
+thead th:nth-child(4),tbody td:nth-child(4),thead th:nth-child(5),tbody td:nth-child(5){min-width:48px!important;max-width:52px}
+thead th:nth-child(6),tbody td:nth-child(6){min-width:150px!important;max-width:150px}
+thead th:nth-child(9),tbody td:nth-child(9),thead th:nth-child(10),tbody td:nth-child(10),thead th:nth-child(11),tbody td:nth-child(11){min-width:76px!important}
+thead th:nth-child(14),tbody td:nth-child(14){min-width:186px!important}
+.grade{font-size:11.9px;padding:1.5px 7px}
+.chg{font-size:12.3px}
+.row-act{width:23px;height:23px}
+.detail-go{width:23px;height:23px}
+
+/* 月份摘要条与「上线时间待定」隔离带：保留玻璃吸顶防漏字 */
+thead tr.grp-summary td,tr.tbd-band td{padding:7px 17px;line-height:0}
+.grp-list{gap:18px}
+.grp-bar{font-size:12.5px;gap:9px}
+.grp-bar .gm{font-size:12.5px}
+/* 计数徽标：去掉「部」，做成正圆数字徽标；蓝色底色摘要条保持原蓝底白字 */
+.grp-bar .gc{display:inline-flex;align-items:center;justify-content:center;width:21px;height:21px;padding:0;font-size:11.5px;line-height:1;border-radius:50%;letter-spacing:0;flex:none}
+/* 黄色底色摘要条：与蓝色条圆点同构（纯色圆 + 白字），仅换深琥珀金，去掉渐变与高光 */
+thead tr.grp-summary .grp-bar .gc{
+  color:#fff;
+  background:var(--gold-dk);
+  box-shadow:none;
+}
+.grp-bar::before{width:6px;height:6px}
+
+/* 弹窗与提示同步微调 */
+.modal-head h2{font-size:21px}
+.toast{font-size:13.5px;padding:11px 20px}
+.empty{padding:43px 19px;font-size:13.5px}
+.empty b{font-size:19px}
+@media(max-width:900px){
+  .topbar-in,.shell{padding-left:22px;padding-right:22px}
+  h1{font-size:22px}
+  .brand-txt{flex-direction:column;gap:0}
+  .head-band{flex-direction:column}
+  .head-baseline{width:auto;border-right:0;border-bottom:1px solid var(--line2)}
+  .stat-strip{flex-direction:row;flex-wrap:wrap}
+  .stat{flex:1 1 44%;border-right:0;border-bottom:1px solid var(--line2);padding:6px 10px}
+}
+
+/* 标签横排（保留分层底色），字号略放大一档，减轻阅读负担 */
+.tag-list{flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:3px 5px;max-width:100%}
+.tag-list.t2{min-width:200px;max-width:220px}
+.tag-list .tag{font-size:12.2px;line-height:1.4;padding:2px 8px;border-radius:3px}

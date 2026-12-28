@@ -138,12 +138,13 @@ main{padding-top:20px}
 .head-baseline span{font-size:11px;color:var(--muted);letter-spacing:.6px}
 .head-baseline b{font-size:15px;font-weight:600;color:var(--ink2);font-family:var(--mono);letter-spacing:.3px}
 .stat-strip{flex:1;display:flex;align-items:stretch}
-.stat{flex:1;padding:10px 20px;border-right:1px solid var(--line2);display:flex;align-items:center;gap:11px}
+.stat{flex:1;padding:10px 12px;border-right:1px solid var(--line2);display:flex;align-items:center;gap:9px;white-space:nowrap}
 .stat:last-child{border-right:0}
-.stat-v{font-family:var(--serif);font-size:24px;font-weight:600;letter-spacing:0;color:var(--gold-dk);line-height:1;font-variant-numeric:tabular-nums;min-width:34px}
+.stat-v{font-family:var(--serif);font-size:24px;font-weight:600;letter-spacing:0;color:var(--gold-dk);line-height:1;font-variant-numeric:tabular-nums;min-width:26px}
 .stat:nth-child(2) .stat-v{color:var(--blue)}
 .stat:nth-child(3) .stat-v{color:var(--green)}
-.stat-l{font-size:13px;color:var(--ink2);letter-spacing:.5px;display:flex;align-items:baseline;gap:8px}
+.stat:nth-child(4) .stat-v{color:var(--olive)}
+.stat-l{font-size:13px;color:var(--ink2);letter-spacing:.5px;display:flex;align-items:baseline;gap:8px;white-space:nowrap}
 .stat-l small{font-family:var(--mono);font-size:9px;letter-spacing:1.2px;color:var(--olive);text-transform:uppercase}
 
 /* ===== filters ===== */

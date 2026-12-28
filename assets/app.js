@@ -534,15 +534,18 @@
   function renderBaseline() {
     M.now = todayStr();
     $("#nowMeta").textContent = M.now;
+    const isTbd = x => !x.launch || x.launch === TBD;
     const cnt = {
-      upcoming: LIB.filter(x => !x.launch || x.launch > M.now).length,
-      launched: LIB.filter(x => x.launch && x.launch <= M.now).length
+      upcoming: LIB.filter(x => !isTbd(x) && x.launch > M.now).length,
+      launched: LIB.filter(x => !isTbd(x) && x.launch <= M.now).length,
+      tbd: LIB.filter(isTbd).length
     };
     $("#statStrip").innerHTML = [
       [LIB.length, "在库剧目", "TOTAL"],
       [cnt.upcoming, "待上线", "UPCOMING"],
-      [cnt.launched, "已上线", "LAUNCHED"]
-    ].map((s, i) => `<div class="stat"><span class="stat-v">${s[0]}</span><span class="stat-l">${s[1]}<small>${s[2]}</small></span></div>`).join("");
+      [cnt.launched, "已上线", "LAUNCHED"],
+      [cnt.tbd, "上线时间待定", "TBD"]
+    ].map(s => `<div class="stat"><span class="stat-v">${s[0]}</span><span class="stat-l">${s[1]}<small>${s[2]}</small></span></div>`).join("");
   }
   renderBaseline();
   let lastDay = M.now;

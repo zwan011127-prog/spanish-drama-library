@@ -18,8 +18,6 @@
   /* ---------- 固定选项清单：assets/options.js + 本机临时新增 ---------- */
   /* ---------- 未提交草稿：按剧目存本机，中途退出自动保留 ---------- */
   const DRAFT_KEY = "drama_lib_drafts_v1";
-  let DRAFTS = {};
-  try { DRAFTS = JSON.parse(localStorage.getItem(DRAFT_KEY) || "{}") || {}; } catch (e) { DRAFTS = {}; }
   const persistDrafts = () => { try { localStorage.setItem(DRAFT_KEY, JSON.stringify(DRAFTS)); } catch (e) {} };
   const draftKey = id => id != null ? "id:" + id : "new";
   const hasDraft = id => !!DRAFTS[draftKey(id)];
@@ -32,6 +30,37 @@
   // 多值字段（team / vendor / tag1 / tag2）统一以英文逗号分隔存储，单值历史数据天然兼容
   const splitMulti = s => String(s || "").split(/[,，、]/).map(x => x.trim()).filter(Boolean);
   const distinctOf = (x, key) => key === "team" ? splitTeam(x.team) : splitMulti(x[key]);
+
+  /* ---------- 已选标签改名同步：options.js 里改了名字，旧名按别名表自动迁移 ----------
+     DRAMA_TAG_ALIASES = { tag1: {旧名: 新名}, tag2: {旧名: 新名} }；值写 "" 表示该旧值作废并剔除。
+     统一在「写入 LIB 之前 / 渲染表单之前 / 拼筛选项之前」做归一，于是云端已选中的旧标签
+     在表格、筛选下拉、弹窗已选 chip、草稿回填、CSV 导出里全部同步成新名；保存时写回的也是新名。 */
+  const TAG_ALIASES = window.DRAMA_TAG_ALIASES || {};
+  const aliasTag = (key, v) => {
+    const m = TAG_ALIASES[key];
+    if (!m || v == null || v === "") return v;
+    let cur = String(v).trim(), hop = 0;
+    while (Object.prototype.hasOwnProperty.call(m, cur) && hop++ < 8) {
+      const next = m[cur];
+      if (next === cur || next == null) break;
+      if (next === "") return ""; // 已废止
+      cur = String(next);
+    }
+    return cur;
+  };
+  const normTag = (key, raw) => {
+    const out = [];
+    splitMulti(raw).forEach(v => { const nv = aliasTag(key, v); if (nv && !out.includes(nv)) out.push(nv); });
+    return out.join(",");
+  };
+  let DRAFTS = {};
+  try { DRAFTS = JSON.parse(localStorage.getItem(DRAFT_KEY) || "{}") || {}; } catch (e) { DRAFTS = {}; }
+  // 草稿里也可能存着旧标签名，载入时一并归一，回填表单 / 比对改动才不会被旧名干扰
+  Object.values(DRAFTS).forEach(d => {
+    if (!d || !d.data) return;
+    if (d.data.tag1 != null) d.data.tag1 = normTag("tag1", d.data.tag1);
+    if (d.data.tag2 != null) d.data.tag2 = normTag("tag2", d.data.tag2);
+  });
   // 承制方按归属分组，独立于 tag 清单
   const VENDOR_GROUPS = window.DRAMA_VENDOR_GROUPS || {};
   const VENDOR_GROUP_NAMES = Object.keys(VENDOR_GROUPS);
@@ -45,11 +74,16 @@
   const vendorGroupOf = v => VENDOR_OWNER.get(v) || "其他";
   const optList = key => {
     const set = new Set();
-    [...(BASE_OPT[key] || []), ...(ADDED[key] || [])].forEach(v => { if (v) set.add(String(v).trim()); });
+    [...(BASE_OPT[key] || []), ...(ADDED[key] || [])].forEach(v => {
+      if (!v) return;
+      const nv = aliasTag(key, String(v).trim());
+      if (nv) set.add(nv);
+    });
     return [...set];
   };
   const addOption = (key, val) => {
-    const v = String(val || "").trim();
+    const raw = String(val || "").trim();
+    const v = aliasTag(key, raw) || raw; // 输入的是已登记改名的旧名时，直接落到新名上
     if (!v || /[,，、]/.test(v) || (key === "team" && v.includes("."))) return null;
     if (!optList(key).includes(v)) {
       ADDED[key] = [...(ADDED[key] || []), v];
@@ -60,22 +94,23 @@
   // 清单 ∪ 历史数据中实际出现的值，保证旧数据始终可筛
   const optWithData = key => {
     const set = new Set(optList(key));
-    LIB.forEach(x => distinctOf(x, key).forEach(v => set.add(v)));
+    LIB.forEach(x => distinctOf(x, key).forEach(v => { const nv = aliasTag(key, v); if (nv) set.add(nv); }));
     return [...set].sort((a, b) => a.localeCompare(b, "zh"));
   };
   // 二级标签严格按分组顺序排列（含临时新增词的归属），并补入历史数据里的额外值
   const optWithDataOrdered = key => {
     const groups = key === "tag2" ? TAG2_GROUPS : key === "vendor" ? VENDOR_GROUPS : null;
     if (groups) {
-      const list = Object.keys(groups).flatMap(g => groups[g] || []);
-      const set = new Set(list);
-      LIB.forEach(x => splitMulti(x[key]).forEach(v => { if (v && !set.has(v)) { set.add(v); list.push(v); } }));
-      (ADDED[key] || []).forEach(v => { if (v && !set.has(v)) { set.add(v); list.push(v); } });
+      const list = [], set = new Set();
+      const push = v => { const nv = aliasTag(key, v); if (nv && !set.has(nv)) { set.add(nv); list.push(nv); } };
+      Object.keys(groups).forEach(g => (groups[g] || []).forEach(push));
+      LIB.forEach(x => splitMulti(x[key]).forEach(push));
+      (ADDED[key] || []).forEach(push);
       return list;
     }
     const list = optList(key);
     const set = new Set(list);
-    LIB.forEach(x => splitMulti(x[key]).forEach(v => { if (v && !set.has(v)) { set.add(v); list.push(v); } }));
+    LIB.forEach(x => splitMulti(x[key]).forEach(v => { const nv = aliasTag(key, v); if (nv && !set.has(nv)) { set.add(nv); list.push(nv); } }));
     return list;
   };
   const groupNamesOf = key => key === "tag2" ? TAG2_GROUP_NAMES : key === "vendor" ? VENDOR_GROUP_NAMES : [];
@@ -90,8 +125,10 @@
   // 本机临时新增的二级标签若记录了归属分组，重新载入时一并恢复
   Object.entries(ADDED._tag2Group || {}).forEach(([v, g]) => {
     if (!TAG2_GROUPS[g]) return;
-    if (!TAG2_GROUPS[g].includes(v)) TAG2_GROUPS[g].push(v);
-    if (!TAG2_OWNER.has(v)) TAG2_OWNER.set(v, g);
+    const nv = aliasTag("tag2", v) || "";
+    if (!nv) return;
+    if (!TAG2_GROUPS[g].includes(nv)) TAG2_GROUPS[g].push(nv);
+    if (!TAG2_OWNER.has(nv)) TAG2_OWNER.set(nv, g);
   });
   const tag2GroupOf = v => TAG2_OWNER.get(v) || "其他";
 
@@ -213,7 +250,7 @@
       pay_mode: r.pay_mode || "", eps: r.eps || "", dur: r.dur || "", paywall: r.paywall || "",
       team: t.team, vendor: t.vendor, work_days: r.work_days || r.workDays || "", g7: r.g7 || "", g30: r.g30 || "",
       change_val: r.change_val || "", detail: r.detail || "",
-      channel: r.channel || "", tag1: r.tag1 || "", tag2: r.tag2 || ""
+      channel: r.channel || "", tag1: normTag("tag1", r.tag1), tag2: normTag("tag2", r.tag2)
     };
   };
 
@@ -964,10 +1001,26 @@
     return { syncOptions, syncSel, open, close, getSeg: () => seg, setSeg: s => { seg = s; }, panel, selected, setSelected, toggleChoose };
   }
 
+  // 记录「因选中二级而自动带入」的一级：取消最后一条同组二级时同步回退；
+  // 手动点选的一级不在此列（视为手动锚定），取消它时则反向同步移除其下二级
+  const AUTO_TAG1 = new Set();
+  function removeTag2ByGroup(g) {
+    let n = 0;
+    pickers.tag2.selected().forEach(v => { if (tag2GroupOf(v) === g) { pickers.tag2.setSelected(v, false); n++; } });
+    return n;
+  }
   pickers.tag1 = createFormPicker("tag1", "#ed_tag1_csel", {
     label: "一级标签", empty: "（空）",
     onToggle: (v, on) => {
-      if (on && $("#ed_tag2_csel").classList.contains("open") && TAG2_GROUP_NAMES.includes(v)) {
+      if (!on) {
+        AUTO_TAG1.delete(v);
+        // 取消一级 → 其下已选二级同步移除，避免一级与二级归属错配
+        const n = removeTag2ByGroup(v);
+        if (n) { pickers.tag2.syncSel(); showToast(`已同步移除「${v}」下的 ${n} 个二级标签`); scheduleDraftSave(); }
+        return;
+      }
+      AUTO_TAG1.delete(v); // 手动选中一级 = 手动锚定，不再随二级取消而回退
+      if ($("#ed_tag2_csel").classList.contains("open") && TAG2_GROUP_NAMES.includes(v)) {
         pickers.tag2.panel._resetSearch();
         pickers.tag2.panel._setSeg(v);
       }
@@ -976,10 +1029,18 @@
   pickers.tag2 = createFormPicker("tag2", "#ed_tag2_csel", {
     label: "二级标签", empty: "（空）", grouped: "tag2",
     onToggle: (v, on) => {
-      if (!on) return;
       const g = tag2GroupOf(v);
-      if (TAG2_GROUP_NAMES.includes(g)) {
-        pickers.tag1.setSelected(g, true); // 二级归属一级自动补齐，不覆盖其他已选一级
+      if (!TAG2_GROUP_NAMES.includes(g)) return;
+      if (on) {
+        if (!pickers.tag1.selected().includes(g)) {
+          pickers.tag1.setSelected(g, true); // 二级归属一级自动补齐，不覆盖其他已选一级
+          AUTO_TAG1.add(g);
+        }
+        pickers.tag1.syncSel();
+      } else if (AUTO_TAG1.has(g) && !pickers.tag2.selected().some(x => tag2GroupOf(x) === g)) {
+        // 取消的是该组最后一条二级，且这一级本来就是二级自动带入的 → 同步回退
+        pickers.tag1.setSelected(g, false);
+        AUTO_TAG1.delete(g);
         pickers.tag1.syncSel();
       }
     }
@@ -1005,7 +1066,8 @@
     $("#ed_team_chips").innerHTML = optList("team").map(v =>
       `<button type="button" class="opt-chip ${picked.has(v) ? "on" : ""}" data-team="${esc(v)}" aria-pressed="${picked.has(v)}">${esc(v)}</button>`
     ).join("");
-    const vn = splitMulti(vendorVal), t1 = splitMulti(tag1Val), t2 = splitMulti(tag2Val);
+    const vn = splitMulti(vendorVal), t1 = splitMulti(normTag("tag1", tag1Val)), t2 = splitMulti(normTag("tag2", tag2Val));
+    AUTO_TAG1.clear(); // 每次回填表单重置：云端已有的标签一律视为手动选中，不参与自动回退
     vn.forEach(v => addOption("vendor", v)); // 历史值自动纳入清单
     t1.forEach(v => addOption("tag1", v));
     t2.forEach(v => addOption("tag2", v));
@@ -1051,7 +1113,12 @@
     pickers[key].syncSel();
     if (key === "tag2") {
       const g = TAG2_GROUP_NAMES.includes(owner) ? owner : tag2GroupOf(v);
-      if (TAG2_GROUP_NAMES.includes(g)) { pickers.tag1.setSelected(g, true); pickers.tag1.syncSel(); }
+      if (TAG2_GROUP_NAMES.includes(g)) {
+        if (!pickers.tag1.selected().includes(g)) AUTO_TAG1.add(g); // 新建二级自动带入的一级，可随取消回退
+        pickers.tag1.setSelected(g, true); pickers.tag1.syncSel();
+      }
+    } else if (key === "tag1") {
+      AUTO_TAG1.delete(v); // 手动新建一级 = 手动锚定
     } else if (key === "vendor") {
       const g = VENDOR_GROUP_NAMES.includes(owner) ? owner : vendorGroupOf(v);
       if (VENDOR_GROUP_NAMES.includes(g)) setTeamChip(g, true);

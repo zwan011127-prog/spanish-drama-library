@@ -635,6 +635,8 @@ thead th:nth-child(13),tbody td:nth-child(13){min-width:186px!important}
 .chg{font-size:12.3px}
 .row-act{width:23px;height:23px}
 .detail-go{width:23px;height:23px}
+/* 只读模式：隐藏「新增剧目」入口，编辑/删除按钮由 JS 按管理员身份决定是否渲染 */
+body:not(.admin-on) #f_add{display:none!important}
 
 /* 月份摘要条与「上线时间待定」隔离带：保留玻璃吸顶防漏字 */
 thead tr.grp-summary td,tr.tbd-band td{padding:7px 17px;line-height:0}

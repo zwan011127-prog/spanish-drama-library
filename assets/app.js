@@ -163,16 +163,25 @@
     return out;
   }
 
-  /* ---------- 云服务：team-shared 剧目库，公开读写 ----------
+  /* ---------- 云服务：全员只读，管理员凭令牌写入 ----------
      在 Cloudflare Pages（含自定义域名）下走同源 /.cloud 代理，规避云端应用的 Origin 白名单限制；
      在原 WorkBuddy 分享域名与本地预览下直连云端。 */
+  const ADMIN_KEY = "drama_lib_admin_token_v1";
+  let ADMIN_TOKEN = "", IS_ADMIN = false;
   const CLOUD_ORIGIN = (location.hostname === "drama-library-85735.app.workbuddy.host" ||
     location.hostname === "localhost" || location.hostname === "127.0.0.1" || location.protocol === "file:")
     ? "https://drama-library-85735.app.workbuddy.host" : location.origin;
   const CFG = {
     endpoint: CLOUD_ORIGIN,
     oauthRelayBaseUrl: "https://www.workbuddy.cn/v2/as/genie-baas/oauth",
-    publishableKey: "wbpk_eP4yeqfFCrB9aaAexL6R2H_R4FRVh016lJOFm5T9ZP2A5lcmGkBPl8U"
+    publishableKey: "wbpk_eP4yeqfFCrB9aaAexL6R2H_R4FRVh016lJOFm5T9ZP2A5lcmGkBPl8U",
+    fetch: (url, init) => {
+      const u = String(url || "");
+      if (!ADMIN_TOKEN || !u.startsWith("/.cloud/")) return globalThis.fetch(url, init);
+      const headers = new Headers(init?.headers || {});
+      headers.set("x-admin-token", ADMIN_TOKEN);
+      return globalThis.fetch(url, { ...init, headers });
+    }
   };
   let cloud = null;
   try {
@@ -335,7 +344,9 @@
     const cls = s.toUpperCase().startsWith("S") ? "hi" : s.toUpperCase().startsWith("A") ? "mid" : "low";
     return `<span class="grade ${cls}">${esc(s)}</span>`;
   };
-  const editBtn = (id, alias) => `<span class="row-acts"><button class="row-act" type="button" data-act="edit" data-id="${esc(id || "")}" title="编辑" aria-label="编辑${esc(alias)}"><svg class="icon" viewBox="0 0 24 24"><use href="#i-edit"/></svg></button><button class="row-act danger" type="button" data-act="del" data-id="${esc(id || "")}" title="删除" aria-label="删除${esc(alias)}"><svg class="icon" viewBox="0 0 24 24"><use href="#i-trash"/></svg></button></span>`;
+  const editBtn = (id, alias) => IS_ADMIN
+    ? `<span class="row-acts"><button class="row-act" type="button" data-act="edit" data-id="${esc(id || "")}" title="编辑" aria-label="编辑${esc(alias)}"><svg class="icon" viewBox="0 0 24 24"><use href="#i-edit"/></svg></button><button class="row-act danger" type="button" data-act="del" data-id="${esc(id || "")}" title="删除" aria-label="删除${esc(alias)}"><svg class="icon" viewBox="0 0 24 24"><use href="#i-trash"/></svg></button></span>`
+    : "";
   const detailLink = v => v ? `<a class="detail-go" href="${esc(v)}" target="_blank" rel="noopener noreferrer" title="查看详细数据" aria-label="查看详细数据"><svg class="icon" viewBox="0 0 24 24"><use href="#i-ext"/></svg></a>` : "";
   const changeCell = x => {
     const d = gradeDir(x);
@@ -1173,6 +1184,7 @@
   }
 
   function openForm(x) {
+    if (!IS_ADMIN) { showToast("仅管理员可编辑", "err"); return; }
     editingId = x.id || null;
     draftBase = baselineOf(x);
     draftLoading = true;
@@ -1220,7 +1232,7 @@
     t._timer = setTimeout(() => t.classList.remove("show"), 2600);
   }
 
-  $("#f_add").addEventListener("click", () => openForm({}));
+  $("#f_add").addEventListener("click", () => { if (!IS_ADMIN) { showToast("仅管理员可新增", "err"); return; } openForm({}); });
   $("#editClose").addEventListener("click", () => closeForm());
   $("#ed_cancel").addEventListener("click", () => closeForm());
   mask.addEventListener("click", e => { if (e.target === mask) closeForm(); });
@@ -1246,6 +1258,7 @@
   $("#libTbl").addEventListener("click", async e => {
     const btn = e.target.closest(".row-act");
     if (!btn) return;
+    if (!IS_ADMIN) { showToast("仅管理员可编辑", "err"); return; }
     const id = btn.dataset.id;
     const row = LIB.find(x => String(x.id) === String(id));
     if (!row) return;
@@ -1263,6 +1276,7 @@
 
   $("#editForm").addEventListener("submit", async e => {
     e.preventDefault();
+    if (!IS_ADMIN) { showToast("仅管理员可保存", "err"); return; }
     if (!cloud) { showToast("离线模式无法保存，请在已发布页面填写", "err"); return; }
     const payload = collectForm();
     if (!payload.alias) { showToast("剧名不能为空", "err"); return; }
@@ -1290,6 +1304,7 @@
   });
 
   $("#ed_delete").addEventListener("click", async () => {
+    if (!IS_ADMIN) { showToast("仅管理员可删除", "err"); return; }
     if (!editingId) return;
     const row = LIB.find(x => String(x.id) === String(editingId));
     if (!confirm(`确定删除「${row ? row.alias : "该剧"}」？此操作不可恢复。`)) return;
@@ -1322,7 +1337,44 @@
   // 编辑弹窗关闭浏览器历史自动填充（不保留「快速填写」建议下拉）
   document.querySelectorAll("#editForm input").forEach(inp => { inp.autocomplete = "off"; });
 
-  drawMonths();
-  render();
-  loadFromCloud();
+  // 管理员解锁：专属链接 ?admin=口令 校验一次后保存在本机；其他人打开普通链接即为只读
+  async function initAdmin() {
+    const q = new URLSearchParams(location.search);
+    const fromUrl = q.get("admin") || "";
+    let token = fromUrl;
+    if (fromUrl) {
+      q.delete("admin");
+      history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : "") + location.hash);
+    } else {
+      try { token = localStorage.getItem(ADMIN_KEY) || ""; } catch {}
+    }
+    if (!token) return;
+    let ok = false;
+    if (CLOUD_ORIGIN === location.origin) {
+      try {
+        const r = await fetch("/.cloud/__admin_check", {
+          headers: { "x-admin-token": token }, cache: "no-store"
+        });
+        ok = r.ok && !!(await r.json()).ok;
+      } catch {}
+    } else {
+      ok = true; // 本地预览 / 分享域名不走 Pages 代理，令牌仅用于本机解锁
+    }
+    if (ok) {
+      IS_ADMIN = true;
+      ADMIN_TOKEN = token;
+      document.body.classList.add("admin-on");
+      try { localStorage.setItem(ADMIN_KEY, token); } catch {}
+    } else {
+      try { localStorage.removeItem(ADMIN_KEY); } catch {}
+      if (fromUrl) showToast("管理员口令无效，已以只读模式打开", "err");
+    }
+  }
+
+  (async () => {
+    await initAdmin();
+    drawMonths();
+    render();
+    loadFromCloud();
+  })();
 })();

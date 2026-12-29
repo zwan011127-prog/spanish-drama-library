@@ -177,7 +177,8 @@
     publishableKey: "wbpk_eP4yeqfFCrB9aaAexL6R2H_R4FRVh016lJOFm5T9ZP2A5lcmGkBPl8U",
     fetch: (url, init) => {
       const u = String(url || "");
-      if (!ADMIN_TOKEN || !u.startsWith("/.cloud/")) return globalThis.fetch(url, init);
+      const isCloud = u.startsWith("/.cloud/") || /^https?:\/\/[^/]+\/\.cloud\//.test(u);
+      if (!ADMIN_TOKEN || !isCloud) return globalThis.fetch(url, init);
       const headers = new Headers(init?.headers || {});
       headers.set("x-admin-token", ADMIN_TOKEN);
       return globalThis.fetch(url, { ...init, headers });
